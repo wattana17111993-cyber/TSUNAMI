@@ -83,7 +83,7 @@ if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได�
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-const F=[['p'],['pos'],['start'],['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['rating','เรตติ้ง'],['faced','GK: ถูกยิง'],['saves','GK: เซฟ'],['conc','GK: เสียประตู']];
+const F=[['p'],['pos'],['start'],['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['rating','เรตติ้ง'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','GK: ถูกยิง'],['saves','GK: เซฟ'],['conc','GK: เสียประตู']];
 const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',players.map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||players[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
 function form(){
 if(!admin||(tab!=1&&tab!=3)){$('form').innerHTML='';return}
@@ -119,6 +119,7 @@ if(o.status=='completed'&&(o.gf==null||o.ga==null))return say('กรอกส�
 if(new Set(stats.map(s=>s.p)).size<stats.length)return say('มีผู้เล่นซ้ำในแมตช์');
 if(stats.some(s=>teamAt(players.find(p=>p.id==s.p),o.date)!=o.team))return say('มีผู้เล่นที่ไม่ได้อยู่ทีมนี้ในวันแข่ง');
 if(stats.some(s=>s.saves>s.faced&&s.faced!=null))return say('เซฟมากกว่าลูกที่ถูกยิงไม่ได้');
+if(stats.some(s=>s.shots!=null&&s.sot>s.shots))return say('ยิงตรงกรอบมากกว่าจำนวนยิงไม่ได้');
 if(sum(stats,'g')>o.gf)return say('ประตูรายคนรวมเกินสกอร์ทีม');
 stats.forEach(s=>{if(s.pos!='GK')s.faced=s.saves=s.conc=null})}
 if(k=='players'&&matches.some(m=>m.stats.some(s=>s.p==id)&&teamAt(o,m.date)!=m.team))return say('การแก้นี้ขัดกับประวัติแมตช์เดิม');
@@ -230,6 +231,40 @@ if(db)db.collection('penalty').onSnapshot(s=>{rows=s.docs.map(x=>x.data());draw(
 render();
 })();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>@media print{body *{visibility:hidden}#report,#report *{visibility:visible;color:#000!important;background:none!important}#report{position:absolute;inset:0}}</style>
+<script>
+(()=>{
+const base=TABS.length;TABS.push('รายละเอียดแมตช์','เปรียบเทียบ');
+const K=[['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','ถูกยิง'],['saves','เซฟ'],['conc','เสียประตู']];
+let ph={},p1='',p2='',mid='',q='';
+const nick=id=>esc(players.find(p=>p.id==id)?.nick||'-');
+const ap=id=>done().flatMap(m=>m.stats.filter(s=>s.p==id).map(s=>({...s,m})));
+const sel=(k,v,o)=>`<select data-x="${k}"><option value="">- เลือก -</option>${o.map(([i,t])=>`<option value="${esc(i)}" ${i==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const card=(t,h)=>`<div class="p" style="margin:12px 0"><h3>${t}</h3>${h}</div>`;
+const stats=id=>{const a=ap(id);return[['ลงเล่น',a.length],['ตัวจริง',a.filter(s=>s.start).length],['สำรอง',a.filter(s=>!s.start).length],...K.map(([k,l])=>[l,na(sum(a,k))]),['เรตติ้งเฉลี่ย',na(avg(a,'rating'))],['คลีนชีต (GK)',a.filter(s=>s.pos=='GK'&&s.m.ga==0).length]]};
+function compare(){const list=players.map(p=>[p.id,p.nick]),has=id=>players.some(p=>p.id==id),both=has(p1)&&has(p2);
+const face=id=>`<div style="text-align:center">${ph[id]?`<img src="${esc(ph[id])}" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:12px;border:3px solid var(--l)">`:''}<br><b>${nick(id)}</b>${admin?`<br><label>อัปโหลดรูป<input type="file" accept="image/*" data-x="photo" data-id="${esc(id)}"></label>`:''}</div>`;
+return card('เปรียบเทียบผู้เล่น',sel('p1',p1,list)+' VS '+sel('p2',p2,list)+(both?`<div style="display:flex;justify-content:space-around;margin:12px 0">${face(p1)}${face(p2)}</div>`+table(['สถิติ',nick(p1),nick(p2)],stats(p1).map(([l,v],i)=>[l,v,stats(p2)[i][1]])):'<p>เลือกผู้เล่น 2 คน</p>'))}
+const results=()=>mine().filter(m=>[m.opp,m.code,m.date,m.comp,...m.stats.flatMap(s=>{const p=players.find(x=>x.id==s.p);return[p?.nick,p?.ea]})].join(' ').toLowerCase().includes(q.toLowerCase())).map(m=>`<button data-m="${esc(m.id)}">${esc(m.date)} vs ${esc(m.opp)}</button>`).join(' ')||'ไม่พบแมตช์';
+function detail(){const m=mine().find(x=>x.id==mid);let h=card('ค้นหาแมตช์',`<input data-x="q" value="${esc(q)}" placeholder="คู่แข่ง รหัส วันที่ รายการ ชื่อ หรือ EA ID" style="width:100%"><div id="res">${results()}</div>`+(admin?'<p><button data-x="xlsx" class="on">ส่งออก Excel ของทีมนี้</button></p>':''));
+if(m){const mvp=[...m.stats].filter(s=>s.rating!=null).sort((a,b)=>b.rating-a.rating)[0];
+h+=`<div id="report">`+card(`${T[team]} ${esc(m.gf??'-')} - ${esc(m.ga??'-')} ${esc(m.opp)}`,`<p>${esc(m.date)} · ${esc(m.comp)} · ${esc(m.season)} · ${esc(m.status)}</p>${mvp?`<p class="D">★ MVP: ${nick(mvp.p)} (${esc(mvp.rating)})</p>`:''}`+table(['ผู้เล่น','ตำแหน่ง','ลงแบบ','เรตติ้ง',...K.map(k=>k[1])],m.stats.map(s=>[nick(s.p),esc(s.pos),s.start?'ตัวจริง':'สำรอง',na(s.rating),...K.map(([k])=>na(s[k]))]))+`<p>${esc(m.notes)}</p>`)+`</div><button data-x="print">พิมพ์รายงาน</button>`}return h}
+const draw=()=>{if(tab<base||tab>base+1)return;$('form').innerHTML='';$('view').innerHTML=[detail,compare][tab-base]()};
+const r0=render;render=()=>{const typing=document.activeElement?.dataset.x=='q';r0();draw();if(typing){const i=document.querySelector('[data-x=q]');i?.focus();i?.setSelectionRange(q.length,q.length)}};
+document.addEventListener('input',e=>{if(e.target.dataset.x=='q'){q=e.target.value;$('res').innerHTML=results()}});
+document.addEventListener('change',async e=>{const x=e.target.dataset.x;if(x=='p1'){p1=e.target.value;draw()}if(x=='p2'){p2=e.target.value;draw()}
+if(x=='photo'&&e.target.files[0]){try{const i=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,240,240);await db.doc('photos/'+e.target.dataset.id).set({img:c.toDataURL('image/jpeg',.8)});say('บันทึกรูปแล้ว')}catch{say('บันทึกรูปไม่สำเร็จ ตรวจ Rules')}}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){mid=b.dataset.m;draw()}
+if(b.dataset.x=='print')print();
+if(b.dataset.x=='xlsx'){if(!window.XLSX)return say('โหลดตัวสร้าง Excel ไม่ได้');const w=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r),n);
+add('Matches',mine().map(({date,code,season,opp,comp,status,gf,ga,notes})=>({date,code,season,opp,comp,status,gf,ga,notes})));
+add('Players',players.filter(p=>ap(p.id).length).map(p=>Object.fromEntries([['ผู้เล่น',p.nick],['EA ID',p.ea],...stats(p.id)])));
+XLSX.writeFile(w,`tsunami-${team}.xlsx`)}});
+if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));draw()},()=>{});
+render();
+})();
+</script>
 <div id="music"><div id="mp" hidden><select id="song" aria-label="เลือกเพลง"></select><button id="prev">⏮</button><button id="next">⏭</button> <a href="https://suno.com/playlist/570d5535-98f2-4274-8219-bb2659a49d44" target="_blank" rel="noopener">เพลย์ลิสต์ทั้งหมด</a><div id="st" role="status"></div><div id="pl"></div><audio id="au" controls preload="none" style="width:100%;margin-top:8px"></audio></div><button id="mt" class="on">♫ เพลงทีม</button></div>
 <style>#music{position:fixed;right:10px;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;text-align:right;width:min(360px,94vw);pointer-events:none}#music>*{pointer-events:auto}#mp{background:var(--s);border:1px solid var(--c);border-radius:12px;padding:10px;margin-bottom:8px;text-align:left}#mp select{width:100%;margin-bottom:6px}#mp a{color:var(--c)}#pl iframe{width:100%;height:240px;border:0;margin-top:8px;border-radius:8px}</style>
 <script>
@@ -279,5 +314,155 @@ const img=document.querySelector('.logo').cloneNode(),b=document.createElement('
 b.onclick=()=>{o.remove();au.play().catch(()=>{g('mp').hidden=false})};o.append(img,b);document.body.append(o);b.focus()};
 enter();
 })();
+</script>
+<style id="ui">
+body{font-size:16px;line-height:1.5}
+.hero{padding:12px 0;gap:20px}.hero .logo{width:min(150px,38vw)}.hero h1{font-size:clamp(28px,5vw,46px);margin:0}.hero p{margin:6px 0 0}.wave{height:40px!important;display:block}
+#team button{padding:13px 8px}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;max-width:1040px;margin:auto;backdrop-filter:blur(8px);border-radius:0 0 14px 14px}
+#tabs button{order:8;background:#111D38;border:1px solid #43C7D933;white-space:nowrap;min-height:42px}
+#tabs button.on{background:var(--l);color:var(--bg)}
+#tabs [data-tab="0"]{order:1}#tabs [data-tab="1"]{order:2}#tabs [data-tab="2"]{order:3}#tabs [data-tab="3"]{order:4}#tabs [data-tab="11"]{order:5}#tabs [data-tab="4"]{order:6}#tabs [data-tab="12"]{order:7}#tabs [data-tab="10"]{order:9}
+#tabs [data-tab="0"]::before{content:"📊 "}#tabs [data-tab="1"]::before{content:"👥 "}#tabs [data-tab="2"]::before{content:"🧤 "}#tabs [data-tab="3"]::before{content:"📅 "}#tabs [data-tab="4"]::before{content:"🆚 "}#tabs [data-tab="5"]::before{content:"💡 "}#tabs [data-tab="6"]::before{content:"📋 "}#tabs [data-tab="7"]::before{content:"📝 "}#tabs [data-tab="8"]::before{content:"🔍 "}#tabs [data-tab="9"]::before{content:"📈 "}#tabs [data-tab="11"]::before{content:"📄 "}#tabs [data-tab="12"]::before{content:"⚖️ "}#tabs [data-tab="13"]::before{content:"🖼️ "}
+input,select,textarea,button{font-size:16px;min-height:42px;border-radius:8px}
+input,select,textarea{border:1px solid #43C7D944;background:#0f1a33}input:focus,select:focus,textarea:focus{border-color:var(--l);outline:none;box-shadow:0 0 0 3px #CFFF0033}
+input[type=checkbox]{min-height:0}textarea{min-height:80px}
+#form h3{margin:24px 0 0}
+#form form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px;align-items:end}
+#form label,#form label input,#form label select{width:100%}
+#form .row,#rows{grid-column:1/-1}
+#form .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));background:#0B122488;border-radius:10px;padding:10px;margin-bottom:10px;align-items:end}
+#add{grid-column:1/-1;border:2px dashed var(--c);background:none}
+#form form>button.on{grid-column:1/-1;min-height:50px;font-weight:700;order:2}#cancel{grid-column:1/-1;order:3;background:none}
+label{gap:4px}
+.tc>label{flex:1 1 220px}.tc>label.w{flex-basis:100%}.tc>label input,.tc>label select{width:100%}
+.x{margin:8px 0}td,th{padding:10px 12px}tr:nth-child(odd) td{background:#ffffff06}
+[data-d]{color:#f87171}
+details.p>summary{cursor:pointer;min-height:32px}
+main{padding-bottom:90px}
+@media(max-width:640px){
+#tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;border-radius:0;scrollbar-width:thin}
+.hero{flex-wrap:nowrap;gap:12px}.hero p{display:none}.hero .logo{width:96px}.hero h1{font-size:25px}
+#form form{grid-template-columns:1fr 1fr}#form .row{grid-template-columns:1fr 1fr 1fr}
+.g{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+<style id="side">
+@media(min-width:1000px){
+body{padding-left:230px}
+#tabs{position:fixed;left:0;top:0;bottom:0;width:230px;margin:0;padding:18px 12px 90px;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-y:auto;background:#0d152cf5;border:0;border-right:1px solid #43C7D944;border-radius:0}
+#tabs::before{content:"TSUNAMI";order:0;font-size:24px;font-weight:700;font-style:italic;color:var(--l);padding:0 8px 12px}
+#tabs button{flex:none;width:100%;text-align:left;border-radius:10px;border-color:transparent;background:none;padding:8px 14px}
+#tabs button:hover{background:var(--s2)}#tabs button.on{background:var(--l);color:var(--bg);font-weight:700}
+#tabs [data-tab="5"]{margin-top:14px}#tabs [data-tab="10"]{margin-top:14px}
+}
+</style>
+<script>
+(()=>{
+const me=TABS.length;TABS.push('การ์ดสถิติ');let pid='',data={};
+const load=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+async function paint(){const p=players.find(x=>x.id==pid),c=$('card');if(!p||!c)return;
+const im=await load(data[pid]?.full),logo=await load(document.querySelector('.logo')?.src);await document.fonts.load('700 40px "Chakra Petch"','กA1');if(!c.isConnected||p.id!=pid)return;
+const x=c.getContext('2d'),txt=(t,X,Y,s,col='#fff',al='center',w=860)=>{x.font=`700 ${s}px "Chakra Petch",sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y,w)};
+x.fillStyle='#0B1224';x.fillRect(0,0,900,1350);for(let i=0;i<900;i+=90){x.fillStyle='#1769D230';x.fillRect(i,0,45,1350)}
+const g=x.createRadialGradient(450,620,50,450,620,520);g.addColorStop(0,'#1769D288');g.addColorStop(1,'#0B122400');x.fillStyle=g;x.fillRect(0,0,900,1350);
+if(im){const k=Math.min(480/im.width,900/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,450-w/2,1130-h,w,h)}else txt('เพิ่มรูปเต็มตัว',450,660,34,'#9AAAC4');
+if(logo)x.drawImage(logo,24,24,150,150*logo.height/logo.width);
+x.fillStyle='#CFFF00';x.fillRect(200,30,676,128);txt('เปิดสถิติ '+p.nick+(p.num?' #'+p.num:''),538,88,44,'#0B1224','center',640);txt(T[team]+' · '+p.pos+' · '+(season||'ทุกซีซัน'),538,134,28,'#0B1224','center',640);
+const ap=done().flatMap(m=>m.stats.filter(s=>s.p==pid).map(s=>({...s,m}))),n=k=>sum(ap,k)??'N/A';
+const mvp=done().filter(m=>[...m.stats].filter(s=>s.rating!=null).sort((a,b)=>b.rating-a.rating)[0]?.p==pid).length;
+const left=p.pos=='GK'?[['เซฟ',n('saves')],['คลีนชีต',ap.filter(s=>s.pos=='GK'&&s.m.ga==0).length],['เสียประตู',n('conc')],['ตัวจริง',ap.filter(s=>s.start).length],['MVP',mvp]]:[['ยิง',n('shots')],['จ่าย',n('passes')],['แท็กเกิล',n('tackles')],['ตัดบอล',n('inter')],['MVP',mvp]];
+const right=String(data[pid]?.awards||'').split('\n').filter(l=>l.trim()).slice(0,5).map(l=>{const[a,b]=l.split(':');return[a.trim(),(b||'1').trim()]});
+const side=(list,X,al)=>list.forEach(([l,v],i)=>{const Y=260+i*170;x.fillStyle='#43C7D9';x.fillRect(al=='left'?X:X-220,Y+78,220,4);txt(l,X,Y,28,'#fff',al,230);txt(v,X,Y+66,64,'#CFFF00',al,230)});
+side(left,30,'left');side(right,870,'right');
+[['ลงเล่น',ap.length],['ประตู',n('g')],['แอสซิสต์',n('a')],['เรตติ้ง',avg(ap,'rating')??'N/A']].forEach(([l,v],i)=>{const X=24+i*216;x.fillStyle='#111D38';x.fillRect(X,1155,204,150);x.strokeStyle='#CFFF00';x.lineWidth=3;x.strokeRect(X,1155,204,150);txt(l,X+102,1198,28);txt(v,X+102,1275,64,'#CFFF00','center',190)});
+txt('TSUNAMI DATA HUB',450,1338,22,'#43C7D9')}
+const view=()=>`<div class="p" style="margin:12px 0;text-align:center"><h3>การ์ดสถิติผู้เล่น</h3><select data-c="p" aria-label="ผู้เล่น"><option value="">- เลือกผู้เล่น -</option>${players.map(p=>`<option value="${esc(p.id)}" ${p.id==pid?'selected':''}>${esc(p.nick)}</option>`).join('')}</select>${players.some(p=>p.id==pid)?`<canvas id="card" width="900" height="1350" style="width:100%;max-width:520px;display:block;margin:12px auto;border-radius:12px"></canvas><button class="on" data-c="dl">ดาวน์โหลดรูป</button>${admin?`<p><label>รูปเต็มตัว (PNG พื้นหลังใสสวยที่สุด)<input type="file" accept="image/*" data-c="img"></label></p><label>รางวัล บรรทัดละ 1 รายการ เช่น แชมป์ลีก:2<textarea id="aw">${esc(data[pid]?.awards)}</textarea></label><button data-c="aw">บันทึกรางวัล</button>`:''}`:''}</div>`;
+const draw=()=>{if(tab!=me)return;const t=$('aw')?.value;$('form').innerHTML='';$('view').innerHTML=view();if(t!=null&&$('aw')&&$('aw').dataset)$('aw').value=t;paint()};
+const r0=render;render=()=>{r0();draw()};
+const put=async o=>{try{await db.doc('cards/'+pid).set({...data[pid],...o});say('บันทึกแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจ Rules หรือใช้รูปที่เล็กลง')}};
+document.addEventListener('change',async e=>{const c=e.target.dataset.c;if(c=='p'){pid=e.target.value;const a=$('aw');if(a)a.remove();draw()}
+if(c=='img'&&e.target.files[0]){try{const i=await createImageBitmap(e.target.files[0]),k=Math.min(1,900/i.height,600/i.width),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;v.getContext('2d').drawImage(i,0,0,v.width,v.height);await put({full:v.toDataURL('image/webp',.85)})}catch{say('เปิดรูปนี้ไม่ได้')}}});
+document.addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.c;if(c=='aw')put({awards:$('aw').value});
+if(c=='dl'){const a=document.createElement('a');a.href=$('card').toDataURL('image/png');a.download='tsunami-card.png';a.click()}});
+if(db)db.collection('cards').onSnapshot(s=>{data=Object.fromEntries(s.docs.map(d=>[d.id,{...d.data()}]));data=Object.fromEntries(Object.entries(data).map(([k,v])=>{delete v.id;return[k,v]}));draw()},()=>{});
+})();
+</script>
+<style id="groups">
+#tabs [data-g]{font-weight:700;border:1px solid #43C7D966;background:#192B50}
+#tabs [data-g].sel{border-color:var(--l);color:var(--l)}
+#tabs [hidden],#tabs [data-tab="5"][hidden]{display:none}
+#tabs [data-tab="5"],#tabs [data-tab="10"]{margin-top:0}
+#tabs .br{display:none}
+@media(min-width:1000px){#tabs [data-tab]{padding-left:30px}#tabs [data-g]{margin-top:8px}}
+@media(max-width:999px){
+#tabs{flex-wrap:wrap;overflow:visible;justify-content:center}
+#tabs [data-g]{order:-2!important;flex:1;min-width:0;padding:8px 4px;font-size:14px}
+#tabs .br{display:block;flex-basis:100%;order:-1}
+}
+</style>
+<script>
+(()=>{
+const G=[['📊 ภาพรวมทีม',[0,1,2,12,13]],['📅 การแข่งขัน',[3,11,4]],['📋 แทคติก',[6,5,7,8,9]],['⚽ เกม',[10]]];
+const r0=render;render=()=>{r0();const nav=$('tabs'),cur=G.findIndex(x=>x[1].includes(tab));
+nav.querySelectorAll('[data-tab]').forEach(b=>{const g=G.findIndex(x=>x[1].includes(+b.dataset.tab));b.style.order=g*20+1+G[g][1].indexOf(+b.dataset.tab);b.hidden=g!=cur});
+G.forEach(([name],g)=>nav.insertAdjacentHTML('beforeend',`<button data-g="${g}" class="${g==cur?'sel':''}" style="order:${g*20}" aria-expanded="${g==cur}">${name}</button>`));
+nav.insertAdjacentHTML('beforeend','<span class="br"></span>')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)document.querySelector(`#tabs [data-tab="${G[b.dataset.g][1][0]}"]`).click()});
+render();
+})();
+</script>
+<style id="aside-css">
+#aside{display:contents}
+#aside #team{max-width:1040px;margin:0 auto;padding:8px 12px}
+@media(min-width:1000px){
+#aside{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:230px;z-index:6;background:#0d152cf8;border-right:1px solid #43C7D944}
+#aside #team{display:flex;flex-direction:column;gap:8px;width:100%;margin:0;padding:14px 12px;border-bottom:1px solid #43C7D944}
+#aside #team::before{content:"เลือกทีม";color:var(--m);font-size:13px}
+#aside #team button{width:100%;padding:10px;font-size:16px}
+#aside #tabs{position:static;width:100%;flex:1;min-height:0;border:0;background:none;padding:10px 12px 90px}
+#aside #tabs::before{display:none}
+}
+</style>
+<script>
+(()=>{const a=document.createElement('aside');a.id='aside';$('tabs').before(a);a.append($('team'),$('tabs'))})();
+</script>
+<style id="seg">
+@media(min-width:1000px){
+#aside #team{flex-direction:row;flex-wrap:wrap;gap:0}
+#aside #team::before{width:100%;margin-bottom:6px}
+#aside #team button{flex:1;width:auto;min-width:0;padding:8px 4px;font-size:14px;line-height:1.2;border-radius:0}
+}
+#team{gap:0!important}#team button{border-radius:0}
+#team button:first-child{border-radius:10px 0 0 10px}#team button:last-child{border-radius:0 10px 10px 0}
+#aside #team button:first-of-type{border-radius:10px 0 0 10px}#aside #team button:last-of-type{border-radius:0 10px 10px 0}
+</style>
+<script id="heading">
+(()=>{
+const H={0:['ภาพรวมทีม','สรุปผลงาน ดาวซัลโว และผลแข่งล่าสุด'],1:['ผู้เล่น','รายชื่อและสถิติของนักเตะในทีม'],2:['ผู้รักษาประตู','การเซฟ คลีนชีต และเรตติ้ง'],3:['แมตช์','บันทึกและดูประวัติการแข่งขัน'],4:['คู่แข่ง','สถิติการเจอกันของแต่ละคู่แข่ง'],5:['ปรัชญาทีม','อัตลักษณ์และแนวทางการเล่น'],6:['กระดานแทคติก','วางแผนการเล่นบนสนาม'],7:['แผนก่อนแข่ง','เตรียมทีมก่อนลงสนาม'],8:['สเกาต์คู่แข่ง','รายงานและข้อสังเกตคู่แข่ง'],9:['วิเคราะห์แทคติก','ผลงานตามแผนที่ใช้จริง'],10:['เกมจุดโทษ','ตั้งชื่อแล้วยิง 5 ลูก'],11:['รายละเอียดแมตช์','สถิติรายคน MVP และรายงาน'],12:['เปรียบเทียบผู้เล่น','เทียบสถิติ 2 คน'],13:['การ์ดสถิติ','โปสเตอร์ประจำตัวนักเตะ']};
+const r0=render;render=()=>{r0();const[t,d]=H[tab]||[TABS[tab],''],h=document.querySelector('.hero h1'),p=document.querySelector('.hero p');
+h.textContent=t;p.textContent=(tab==10?'':T[team]+' · ')+d};
+render();
+})();
+</script>
+<style id="teamcolor">
+#team [data-team="t"]{--tc:#CFFF00;--on:#0B1224}#team [data-team="a"]{--tc:#FF8A1F;--on:#0B1224}
+#team button[data-team]{color:var(--tc);border:2px solid var(--tc);background:#111D38;box-shadow:none}
+#team button[data-team].on{background:var(--tc);color:var(--on);box-shadow:0 0 18px var(--tc)}
+</style>
+<style id="theme">
+body.academy{--bg:#170d08;--s:#27170d;--s2:#432614;--b:#C2560C;--l:#FF8A1F;--c:#FFC14D;background:linear-gradient(#170d08e6,#170d08 620px),var(--bg)!important}
+body.academy #aside,body.academy #tabs{background:#1f120af8!important;border-color:#FF8A1F55!important}
+@media(max-width:999px){body.academy #aside{background:none!important}}
+body.academy #tabs button:not(.on){background:#2f1c0f!important;border-color:#FF8A1F44}
+body.academy .p,body.academy .k,body.academy .x,body.academy #form form{background:#27170df0!important;border-color:#FF8A1F55}
+body.academy .k{border-top-color:var(--l)}
+body.academy input,body.academy select,body.academy textarea{background:#32200f;border-color:#FF8A1F55}
+body.academy th{background:var(--s2)}body.academy tr:hover td{background:#C2560C33}
+body.academy button.on{box-shadow:0 0 18px #FF8A1F66}
+body.academy input:focus,body.academy select:focus,body.academy textarea:focus{box-shadow:0 0 0 3px #FF8A1F44}
+</style>
+<script id="theme-js">
+(()=>{const r0=render;render=()=>{document.body.classList.toggle('academy',team=='a');r0()};render()})();
 </script>
 </body></html>
