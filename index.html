@@ -221,6 +221,7 @@ d9a33f32-8a6b-4bbc-b813-fc6759bf2825 WE RUN THE WAVE
 c2f7b039-0eb9-4615-b166-079b09d1bd02 SHAKE THE GAME
 dae3be2b-efcd-4f73-b071-df7a754c5f30 BREAK THE GAME!`.split('\n').map(l=>[l.slice(0,36),l.slice(37)]);
 '301c4ff6-a521-491f-9bac-3b3e8aa98a7a 675223f0-4153-42e2-bfe6-53091a1e6b0d b87df172-2550-442d-84e0-8ff577a62e26 cfe6d9b0-7e50-409f-be5b-a8519d9d983e ea9f10bc-6079-4318-8b13-b3d4708ae6bb 4d3ce054-e454-46e3-963d-df3e4e53626c 864cb0e2-9675-4dff-b95c-12ecb80d6c47 d4bb1655-e7c0-4b06-a9c0-c004eec380cf 9f71835f-dc3c-4944-bbeb-dfdb9ccc4f23 210130b0-640b-417d-af29-277193346730 255163b8-7aed-41ea-89a8-049b865cc70f 6f9ce33c-8289-429a-97d0-b51a8a7be116 1fc94bb4-dd95-45c7-9a92-39365c8e5985 a8dcdb2d-6e67-426e-aacd-77305102338f 6fdce439-eb20-417a-a65b-61c7b4f7a3b2 3a173c1c-f7e6-43b9-84a9-194f014b537b 97b55171-a55e-4751-98f9-faa4b211c387 1f6f5f16-7d36-4f26-b58c-22628d319bef 3c69709e-7b13-4a7c-96d3-64dcb6f65a74 a7b0f348-731c-4f1b-9993-58b9193c0103 183b5e5b-7fd4-4c51-aa47-6f7a95dc4db4 09c715d5-dc6a-40fa-82ca-776f4756dbcd ce42ff0c-569c-4afd-a6a7-9ddcbaf3bbfb ebb3adef-9cc2-46fe-a0ad-56778e932318 19910be6-195a-4e1f-aa3c-e872e2a2a7a1'.split(' ').forEach((v,i)=>L.push([v,L[i][1]+' (เวอร์ชัน 2)']));
+L.push(['beba41c6-b916-41a9-a211-57bc03a9ac82','We Are Tsunami']);
 const g=id=>document.getElementById(id),sel=g('song');
 sel.innerHTML=L.map(([v,t],i)=>`<option value="${i}">${t}</option>`).join('');
 const au=g('au');let q=[],at=0,fails=0;
@@ -233,8 +234,10 @@ sel.onchange=()=>{load();play()};g('prev').onclick=()=>step(-1);g('next').onclic
 au.onplaying=()=>{fails=0;g('mt').textContent='♫ กำลังเล่น'};au.onpause=()=>g('mt').textContent='♫ เพลงทีม';
 au.onerror=()=>{if(++fails<4)step(1);else g('pl').innerHTML=`<iframe src="https://suno.com/embed/${L[sel.value][0]}" title="Suno player"></iframe>`};
 g('mt').onclick=()=>{g('mp').hidden=!g('mp').hidden};
-const first=e=>{document.removeEventListener('pointerdown',first);document.removeEventListener('keydown',first);if(au.paused&&!e.target.closest('#music'))play()};
-au.play().catch(()=>{document.addEventListener('pointerdown',first);document.addEventListener('keydown',first)});
+const enter=()=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100;background:#0B1224f5;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px';
+const img=document.querySelector('.logo').cloneNode(),b=document.createElement('button');b.className='on';b.textContent='▶ เข้าสู่ TSUNAMI DATA HUB';b.style.cssText='padding:16px 28px;font-weight:700';
+b.onclick=()=>{o.remove();play()};o.append(img,b);document.body.append(o);b.focus()};
+au.play().catch(enter);
 })();
 </script>
 </body></html>
