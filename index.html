@@ -190,4 +190,40 @@ firebase.auth().onAuthStateChanged(u=>{priv=[];D={};if(u)db.collection('private'
 render();
 })();
 </script>
+<div id="music"><div id="mp" hidden><select id="song" aria-label="เลือกเพลง"></select><button id="prev">⏮</button><button id="next">⏭</button> <a href="https://suno.com/playlist/570d5535-98f2-4274-8219-bb2659a49d44" target="_blank" rel="noopener">เพลย์ลิสต์ทั้งหมด</a><div id="pl"></div></div><button id="mt" class="on">♫ เพลงทีม</button></div>
+<style>#music{position:fixed;right:10px;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;text-align:right;width:min(360px,94vw);pointer-events:none}#music>*{pointer-events:auto}#mp{background:var(--s);border:1px solid var(--c);border-radius:12px;padding:10px;margin-bottom:8px;text-align:left}#mp select{width:100%;margin-bottom:6px}#mp a{color:var(--c)}#pl iframe{width:100%;height:240px;border:0;margin-top:8px;border-radius:8px}</style>
+<script>
+(()=>{const L=`a5719f00-816a-4941-a00a-1b20b962a899 ELEVEN ONE MIND
+75435328-ec4c-49db-9293-085e24c1f301 NO META OUR GAME
+096897a4-c550-49ea-bc0c-77712e7decdf ONE WAVE
+8fb57131-4a7d-42c5-938a-8c2201205b68 PLAY OUR WAY
+91f2b53a-66ae-4464-9783-6fb54b4437fa WE ARE THE WAVE
+ea28a3d5-fbe2-4990-8c14-758260b76147 THINK. MOVE. PLAY.
+0181d270-20f5-4a34-b53a-bf8266f4c97d RIDE THE WAVE
+4339fd93-4b65-44d6-a576-847a1738b370 TURN IT UP
+0228e738-7e9d-49db-9248-642bd5f3aeb7 BRING THE STORM
+2f351149-0997-4d0e-889b-c83957625458 THE STORM IS HERE
+9f3a3f8b-3c0b-4543-8d20-831c9cabb0a5 RISE OF THE WAVE
+7dd0e09b-ed6e-42c0-bfd9-808cbd4850a3 เราไปด้วยกัน
+4bdf94d9-8a30-40ee-984a-747214a0ac0d ไม่ต้องเหมือนใคร
+20ef4f0d-f98d-46da-862b-96680bc936af ACADEMY: FOOTBALL FIRST
+d6de748c-aefd-497b-9bb8-c933b3e4b86d ACADEMY: BUILT TO PLAY
+736fa0d4-3a3f-48d9-8ad4-c23ca38adbb0 BE THE NEXT WAVE
+d60b219d-f1ff-4a05-92a8-3cd11ee15d9e RIDE AS ONE
+90459875-c16a-4609-9ef9-b571a2a157a2 MORE THAN A GAME
+77f7350b-f60a-4c80-a3c1-c132d4dc5ec0 มากกว่าแค่เกม
+191d647f-1169-48f6-862f-93877f8b4458 RIDE TOGETHER
+5a383a66-9fc5-483c-b220-2022201cb392 LIGHTS ON FIRE
+d9a33f32-8a6b-4bbc-b813-fc6759bf2825 WE RUN THE WAVE
+5b76f703-3b3f-428c-a597-bc4e4613ce8b BURN IT DOWN
+c2f7b039-0eb9-4615-b166-079b09d1bd02 SHAKE THE GAME
+dae3be2b-efcd-4f73-b071-df7a754c5f30 BREAK THE GAME!`.split('\n').map(l=>[l.slice(0,36),l.slice(37)]);
+const g=id=>document.getElementById(id),sel=g('song');
+sel.innerHTML=L.map(([v,t],i)=>`<option value="${i}">${t}</option>`).join('');
+const load=()=>g('pl').innerHTML=`<iframe src="https://suno.com/embed/${L[sel.value][0]}" allow="autoplay; encrypted-media" title="Suno player"></iframe>`;
+const step=n=>{sel.value=(+sel.value+n+L.length)%L.length;load()};
+sel.onchange=load;g('prev').onclick=()=>step(-1);g('next').onclick=()=>step(1);
+g('mt').onclick=()=>{g('mp').hidden=!g('mp').hidden;if(!g('pl').innerHTML)load()};
+})();
+</script>
 </body></html>
