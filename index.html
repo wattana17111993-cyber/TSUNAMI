@@ -190,7 +190,7 @@ firebase.auth().onAuthStateChanged(u=>{priv=[];D={};if(u)db.collection('private'
 render();
 })();
 </script>
-<div id="music"><div id="mp" hidden><select id="song" aria-label="เลือกเพลง"></select><button id="prev">⏮</button><button id="next">⏭</button> <a href="https://suno.com/playlist/570d5535-98f2-4274-8219-bb2659a49d44" target="_blank" rel="noopener">เพลย์ลิสต์ทั้งหมด</a><div id="pl"></div></div><button id="mt" class="on">♫ เพลงทีม</button></div>
+<div id="music"><div id="mp" hidden><select id="song" aria-label="เลือกเพลง"></select><button id="prev">⏮</button><button id="next">⏭</button> <a href="https://suno.com/playlist/570d5535-98f2-4274-8219-bb2659a49d44" target="_blank" rel="noopener">เพลย์ลิสต์ทั้งหมด</a><div id="pl"></div><audio id="au" controls preload="none" style="width:100%;margin-top:8px"></audio></div><button id="mt" class="on">♫ เพลงทีม</button></div>
 <style>#music{position:fixed;right:10px;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;text-align:right;width:min(360px,94vw);pointer-events:none}#music>*{pointer-events:auto}#mp{background:var(--s);border:1px solid var(--c);border-radius:12px;padding:10px;margin-bottom:8px;text-align:left}#mp select{width:100%;margin-bottom:6px}#mp a{color:var(--c)}#pl iframe{width:100%;height:240px;border:0;margin-top:8px;border-radius:8px}</style>
 <script>
 (()=>{const L=`a5719f00-816a-4941-a00a-1b20b962a899 ELEVEN ONE MIND
@@ -218,12 +218,21 @@ d9a33f32-8a6b-4bbc-b813-fc6759bf2825 WE RUN THE WAVE
 5b76f703-3b3f-428c-a597-bc4e4613ce8b BURN IT DOWN
 c2f7b039-0eb9-4615-b166-079b09d1bd02 SHAKE THE GAME
 dae3be2b-efcd-4f73-b071-df7a754c5f30 BREAK THE GAME!`.split('\n').map(l=>[l.slice(0,36),l.slice(37)]);
+'301c4ff6-a521-491f-9bac-3b3e8aa98a7a 675223f0-4153-42e2-bfe6-53091a1e6b0d b87df172-2550-442d-84e0-8ff577a62e26 cfe6d9b0-7e50-409f-be5b-a8519d9d983e ea9f10bc-6079-4318-8b13-b3d4708ae6bb 4d3ce054-e454-46e3-963d-df3e4e53626c 864cb0e2-9675-4dff-b95c-12ecb80d6c47 d4bb1655-e7c0-4b06-a9c0-c004eec380cf 9f71835f-dc3c-4944-bbeb-dfdb9ccc4f23 210130b0-640b-417d-af29-277193346730 255163b8-7aed-41ea-89a8-049b865cc70f 6f9ce33c-8289-429a-97d0-b51a8a7be116 1fc94bb4-dd95-45c7-9a92-39365c8e5985 a8dcdb2d-6e67-426e-aacd-77305102338f 6fdce439-eb20-417a-a65b-61c7b4f7a3b2 3a173c1c-f7e6-43b9-84a9-194f014b537b 97b55171-a55e-4751-98f9-faa4b211c387 1f6f5f16-7d36-4f26-b58c-22628d319bef 3c69709e-7b13-4a7c-96d3-64dcb6f65a74 a7b0f348-731c-4f1b-9993-58b9193c0103 183b5e5b-7fd4-4c51-aa47-6f7a95dc4db4 09c715d5-dc6a-40fa-82ca-776f4756dbcd ce42ff0c-569c-4afd-a6a7-9ddcbaf3bbfb ebb3adef-9cc2-46fe-a0ad-56778e932318 19910be6-195a-4e1f-aa3c-e872e2a2a7a1'.split(' ').forEach((v,i)=>L.push([v,L[i][1]+' (เวอร์ชัน 2)']));
 const g=id=>document.getElementById(id),sel=g('song');
 sel.innerHTML=L.map(([v,t],i)=>`<option value="${i}">${t}</option>`).join('');
-const load=()=>g('pl').innerHTML=`<iframe src="https://suno.com/embed/${L[sel.value][0]}" allow="autoplay; encrypted-media" title="Suno player"></iframe>`;
-const step=n=>{sel.value=(+sel.value+n+L.length)%L.length;load()};
-sel.onchange=load;g('prev').onclick=()=>step(-1);g('next').onclick=()=>step(1);
-g('mt').onclick=()=>{g('mp').hidden=!g('mp').hidden;if(!g('pl').innerHTML)load()};
+const au=g('au');let q=[],at=0,fails=0;
+const shuffle=()=>{q=L.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}at=0};
+const load=()=>{au.src=`https://cdn1.suno.ai/${L[sel.value][0]}.mp3`};
+const play=()=>au.play().catch(()=>{});
+const step=n=>{at+=n;if(at>=q.length)shuffle();if(at<0)at=q.length-1;sel.value=q[at];load();play()};
+shuffle();sel.value=q[0];load();
+sel.onchange=()=>{load();play()};g('prev').onclick=()=>step(-1);g('next').onclick=()=>step(1);au.onended=()=>step(1);
+au.onplaying=()=>{fails=0;g('mt').textContent='♫ กำลังเล่น'};au.onpause=()=>g('mt').textContent='♫ เพลงทีม';
+au.onerror=()=>{if(++fails<4)step(1);else g('pl').innerHTML=`<iframe src="https://suno.com/embed/${L[sel.value][0]}" title="Suno player"></iframe>`};
+g('mt').onclick=()=>{g('mp').hidden=!g('mp').hidden};
+const first=e=>{document.removeEventListener('pointerdown',first);document.removeEventListener('keydown',first);if(au.paused&&!e.target.closest('#music'))play()};
+au.play().catch(()=>{document.addEventListener('pointerdown',first);document.addEventListener('keydown',first)});
 })();
 </script>
 </body></html>
