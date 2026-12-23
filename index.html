@@ -229,7 +229,7 @@ const shuffle=()=>{q=L.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=Math.
 const load=()=>{au.src=`https://cdn1.suno.ai/${L[sel.value][0]}.mp3`};
 const play=()=>au.play().catch(()=>{});
 const step=n=>{at+=n;if(at>=q.length)shuffle();if(at<0)at=q.length-1;sel.value=q[at];load();play()};
-shuffle();sel.value=q[0];load();
+shuffle();{const i=L.findIndex(x=>x[1]=='We Are Tsunami');q=[i,...q.filter(x=>x!=i)]}sel.value=q[0];load();
 sel.onchange=()=>{load();play()};g('prev').onclick=()=>step(-1);g('next').onclick=()=>step(1);au.onended=()=>step(1);
 au.onplaying=()=>{fails=0;g('mt').textContent='♫ กำลังเล่น'};au.onpause=()=>g('mt').textContent='♫ เพลงทีม';
 au.onerror=()=>{if(++fails<4)step(1);else g('pl').innerHTML=`<iframe src="https://suno.com/embed/${L[sel.value][0]}" title="Suno player"></iframe>`};
