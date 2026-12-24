@@ -657,4 +657,36 @@ body.academy #tabs button[data-tab]:not(.on){background:none!important;border-co
 body.academy #tabs button[data-tab]:not(.on):hover{background:var(--s2)!important}
 }
 </style>
+<style id="ov">
+.ob{position:relative;overflow:hidden;border-radius:20px;padding:22px 14px;margin:12px 0;text-align:center;border:1px solid var(--l);background:linear-gradient(115deg,var(--s2) 0 34%,var(--s) 34% 66%,var(--s2) 66%);box-shadow:0 20px 45px #0008}
+.ob::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fff0 0 22px,#ffffff08 22px 24px)}
+.ob>*{position:relative}.ob .sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;font-size:clamp(17px,3.5vw,30px);font-weight:700;font-style:italic}
+.ob .n{font-size:clamp(46px,10vw,86px);color:var(--l);line-height:1;text-shadow:0 0 25px var(--l);white-space:nowrap}
+.fm i{display:inline-grid;place-items:center;width:30px;height:30px;margin:3px;border-radius:50%;font-style:normal;font-weight:700;color:#0B1224;background:currentColor}.fm i b{color:#0B1224}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.os div{background:linear-gradient(160deg,var(--s2),var(--s));border-radius:14px;padding:12px;text-align:center;border-bottom:4px solid var(--l);transition:.2s}.os div:hover{transform:translateY(-4px)}.os b{display:block;font-size:38px;line-height:1.2}
+.pd{display:flex;justify-content:center;align-items:flex-end;gap:8px;text-align:center}.pd>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pd .av{width:58px;height:58px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;border:3px solid var(--l);background:var(--s2) center/cover;font-size:24px;font-weight:700}
+.pd .st{margin-top:6px;border-radius:10px 10px 0 0;background:linear-gradient(var(--l),var(--b));color:#0B1224;font-size:26px;font-weight:700;display:grid;place-items:center}
+.gc{display:flex;gap:8px;align-items:flex-end;height:130px;overflow-x:auto}.gc div{flex:1;min-width:34px;display:flex;gap:3px;align-items:flex-end;justify-content:center}.gc i{width:12px;border-radius:5px 5px 0 0;background:var(--l)}.gc i+i{background:#f87171}
+</style>
+<script id="ov-js">
+(()=>{
+let ph={};
+function view(){const d=done(),m=d[0],n=r=>d.filter(x=>res(x)==r).length,gf=sum(d,'gf')??0,ga=sum(d,'ga')??0;
+const stat=players.map(p=>({p,a:apps(p)})).filter(x=>x.a.length);
+const podium=(title,f,fmt=v=>v)=>{const r=stat.map(x=>[x.p,f(x.a)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+const one=(i,h)=>r[i]?`<div><div class="av" ${ph[r[i][0].id]?`style="background-image:url('${esc(ph[r[i][0].id])}')"`:''}>${ph[r[i][0].id]?'':esc([...r[i][0].nick][0])}</div><b>${esc(r[i][0].nick)}</b><div class="st" style="height:${h}px">${fmt(r[i][1])}</div></div>`:'<div></div>';
+return`<div class="p"><h3>${title}</h3>${r.length?`<div class="pd">${one(1,62)}${one(0,88)}${one(2,46)}</div>`:'<p>รอสถิติแรกของทีม</p>'}</div>`};
+const banner=m?`<div class="ob"><small>นัดล่าสุด · ${esc(m.comp)} · ${esc(m.date)}</small><div class="sc"><span>${T[team]}</span><span class="n">${+m.gf} : ${+m.ga}</span><span>${esc(m.opp)}</span></div><b class="${res(m)}">${{W:'ชัยชนะ',D:'เสมอ',L:'พ่ายแพ้'}[res(m)]}</b></div>`:'<div class="ob"><h3 style="border:0">ยังไม่มีแมตช์ บันทึกนัดแรกของทีม</h3></div>';
+const chart=d.slice(0,10).reverse(),max=Math.max(1,...chart.flatMap(x=>[x.gf,x.ga]));
+return banner+`<div class="os">${[['⚽ แข่ง',d.length],['🏆 ชนะ',n('W')],['🤝 เสมอ',n('D')],['💔 แพ้',n('L')],['📈 อัตราชนะ',d.length?Math.round(n('W')*100/d.length)+'%':'N/A'],['🥅 ได้ : เสีย',gf+':'+ga],['🧤 คลีนชีต',d.filter(x=>x.ga==0).length],['👥 ผู้เล่น',players.filter(p=>teamAt(p,'9999')==team).length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>
+<div class="duo"><div class="p" style="text-align:center"><h3>ฟอร์ม 5 นัดล่าสุด</h3><p class="fm">${d.slice(0,5).reverse().map(x=>`<i class="${res(x)}"><b>${res(x)}</b></i>`).join('')||'-'}</p></div><div class="p"><h3>ประตู ได้ / เสีย</h3><div class="gc">${chart.map(x=>`<div title="${esc(x.opp)} ${+x.gf}-${+x.ga}"><i style="height:${x.gf*110/max+3}px"></i><i style="height:${x.ga*110/max+3}px"></i></div>`).join('')||'-'}</div></div></div>
+<div class="duo">${podium('👟 ดาวซัลโว',a=>sum(a,'g')??0)}${podium('🎯 จอมแอสซิสต์',a=>sum(a,'a')??0)}${podium('⭐ เรตติ้งสูงสุด',a=>+(avg(a,'rating')??0),v=>v.toFixed(1))}</div>`}
+const draw=()=>{if(tab==0)$('view').innerHTML=view()};
+const r0=render;render=()=>{r0();draw()};
+if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));draw()},()=>{});
+render();
+})();
+</script>
 </body></html>
