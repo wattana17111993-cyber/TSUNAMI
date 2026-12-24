@@ -64,10 +64,12 @@ const apps=p=>done().flatMap(m=>m.stats.filter(s=>s.p==p.id).map(s=>({...s,cs:m.
 function summary(a){const n=r=>a.filter(m=>res(m)==r).length,gf=sum(a,'gf')??0,ga=sum(a,'ga')??0;
 return [['แข่ง',a.length],['ชนะ',n('W')],['เสมอ',n('D')],['แพ้',n('L')],['% ชนะ',a.length?(n('W')*100/a.length).toFixed(1):'N/A'],['ได้',gf],['เสีย',ga],['ผลต่าง',gf-ga],['คลีนชีต',a.filter(m=>m.ga==0).length]]}
 const cards=a=>`<div class="g">${a.map(x=>`<div class="k">${x[0]}<b>${x[1]}</b></div>`).join('')}</div>`;
+const seasons={};let seasonTeam='t';
 function render(){
+if(team!=seasonTeam){seasons[seasonTeam]=season;season=seasons[team]||'';seasonTeam=team}
 $('team').innerHTML=Object.entries(T).map(([k,v])=>`<button data-team="${k}" class="${k==team?'on':''}">${v}</button>`).join('');
 $('tabs').innerHTML=TABS.map((v,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${v}</button>`).join('');
-const ss=[...new Set(matches.map(m=>m.season))];
+const ss=[...new Set(matches.filter(m=>m.team==team).map(m=>m.season))];
 $('filter').innerHTML=`<p><select id="season" aria-label="ซีซัน"><option value="">ทุกซีซัน</option>${ss.map(s=>`<option ${s==season?'selected':''}>${esc(s)}</option>`).join('')}</select> ${tab==3&&dl?'<button id="csv">ส่งออก CSV</button>':''}</p>`;
 const d=done();let h='';
 const stat=players.map(p=>({p,a:apps(p)}));
