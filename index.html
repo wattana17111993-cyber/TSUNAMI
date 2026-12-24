@@ -666,26 +666,28 @@ body.academy #tabs button[data-tab]:not(.on):hover{background:var(--s2)!importan
 .os{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .os div{background:linear-gradient(160deg,var(--s2),var(--s));border-radius:14px;padding:12px;text-align:center;border-bottom:4px solid var(--l);transition:.2s}.os div:hover{transform:translateY(-4px)}.os b{display:block;font-size:38px;line-height:1.2}
 .pd{display:flex;justify-content:center;align-items:flex-end;gap:8px;text-align:center}.pd>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.pd .av{width:58px;height:58px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;border:3px solid var(--l);background:var(--s2) center/cover;font-size:24px;font-weight:700}
+.pd .av{width:84px;height:84px;background-position:top center!important;cursor:pointer;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;border:3px solid var(--l);background:var(--s2) center/cover;font-size:24px;font-weight:700}
 .pd .st{margin-top:6px;border-radius:10px 10px 0 0;background:linear-gradient(var(--l),var(--b));color:#0B1224;font-size:26px;font-weight:700;display:grid;place-items:center}
 .gc{display:flex;gap:8px;align-items:flex-end;height:130px;overflow-x:auto}.gc div{flex:1;min-width:34px;display:flex;gap:3px;align-items:flex-end;justify-content:center}.gc i{width:12px;border-radius:5px 5px 0 0;background:var(--l)}.gc i+i{background:#f87171}
 </style>
 <script id="ov-js">
 (()=>{
-let ph={};
+let ph={},full={};
 function view(){const d=done(),m=d[0],n=r=>d.filter(x=>res(x)==r).length,gf=sum(d,'gf')??0,ga=sum(d,'ga')??0;
 const stat=players.map(p=>({p,a:apps(p)})).filter(x=>x.a.length);
 const podium=(title,f,fmt=v=>v)=>{const r=stat.map(x=>[x.p,f(x.a)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
-const one=(i,h)=>r[i]?`<div><div class="av" ${ph[r[i][0].id]?`style="background-image:url('${esc(ph[r[i][0].id])}')"`:''}>${ph[r[i][0].id]?'':esc([...r[i][0].nick][0])}</div><b>${esc(r[i][0].nick)}</b><div class="st" style="height:${h}px">${fmt(r[i][1])}</div></div>`:'<div></div>';
+const one=(i,h)=>{if(!r[i])return'<div></div>';const[p,v]=r[i],src=ph[p.id]||full[p.id];
+return`<div><${admin?'label title="กดเพื่อใส่รูป"':'div'} class="av" ${src?`style="background-image:url('${esc(src)}')"`:''}>${src?'':admin?'📷':esc([...p.nick][0])}${admin?`<input type="file" accept="image/*" data-av="${esc(p.id)}" hidden>`:''}</${admin?'label':'div'}><b>${esc(p.nick)}</b><div class="st" style="height:${h}px">${fmt(v)}</div></div>`};
 return`<div class="p"><h3>${title}</h3>${r.length?`<div class="pd">${one(1,62)}${one(0,88)}${one(2,46)}</div>`:'<p>รอสถิติแรกของทีม</p>'}</div>`};
 const banner=m?`<div class="ob"><small>นัดล่าสุด · ${esc(m.comp)} · ${esc(m.date)}</small><div class="sc"><span>${T[team]}</span><span class="n">${+m.gf} : ${+m.ga}</span><span>${esc(m.opp)}</span></div><b class="${res(m)}">${{W:'ชัยชนะ',D:'เสมอ',L:'พ่ายแพ้'}[res(m)]}</b></div>`:'<div class="ob"><h3 style="border:0">ยังไม่มีแมตช์ บันทึกนัดแรกของทีม</h3></div>';
 const chart=d.slice(0,10).reverse(),max=Math.max(1,...chart.flatMap(x=>[x.gf,x.ga]));
-return banner+`<div class="os">${[['⚽ แข่ง',d.length],['🏆 ชนะ',n('W')],['🤝 เสมอ',n('D')],['💔 แพ้',n('L')],['📈 อัตราชนะ',d.length?Math.round(n('W')*100/d.length)+'%':'N/A'],['🥅 ได้ : เสีย',gf+':'+ga],['🧤 คลีนชีต',d.filter(x=>x.ga==0).length],['👥 ผู้เล่น',players.filter(p=>teamAt(p,'9999')==team).length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>
+return banner+`<div class="os">${[['⚽ แข่ง',d.length],['🏆 ชนะ',n('W')],['🤝 เสมอ',n('D')],['💔 แพ้',n('L')],['📈 อัตราชนะ',d.length?Math.round(n('W')*100/d.length)+'%':'N/A'],['🥅 ได้ : เสีย',gf+':'+ga],['🧤 คลีนชีต',d.filter(x=>x.ga==0).length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>
 <div class="duo"><div class="p" style="text-align:center"><h3>ฟอร์ม 5 นัดล่าสุด</h3><p class="fm">${d.slice(0,5).reverse().map(x=>`<i class="${res(x)}"><b>${res(x)}</b></i>`).join('')||'-'}</p></div><div class="p"><h3>ประตู ได้ / เสีย</h3><div class="gc">${chart.map(x=>`<div title="${esc(x.opp)} ${+x.gf}-${+x.ga}"><i style="height:${x.gf*110/max+3}px"></i><i style="height:${x.ga*110/max+3}px"></i></div>`).join('')||'-'}</div></div></div>
 <div class="duo">${podium('👟 ดาวซัลโว',a=>sum(a,'g')??0)}${podium('🎯 จอมแอสซิสต์',a=>sum(a,'a')??0)}${podium('⭐ เรตติ้งสูงสุด',a=>+(avg(a,'rating')??0),v=>v.toFixed(1))}</div>`}
 const draw=()=>{if(tab==0)$('view').innerHTML=view()};
 const r0=render;render=()=>{r0();draw()};
-if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));draw()},()=>{});
+if(db){db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));draw()},()=>{});db.collection('cards').onSnapshot(s=>{full=Object.fromEntries(s.docs.map(d=>[d.id,d.data().full]));draw()},()=>{})}
+document.addEventListener('change',async e=>{const id=e.target.dataset?.av;if(!id||!e.target.files[0])return;try{const i=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-m)/2,0,m,m,0,0,240,240);await db.doc('photos/'+id).set({img:c.toDataURL('image/webp',.85)});say('บันทึกรูปแล้ว')}catch{say('บันทึกรูปไม่สำเร็จ ตรวจ Rules')}});
 render();
 })();
 </script>
@@ -706,6 +708,17 @@ if(!name.trim()){e.target.value='';return say('กรอกชื่อคู่
 try{const i=await createImageBitmap(e.target.files[0]),r=Math.min(1,200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
 const img=c.toDataURL('image/webp',.85);await db.doc('logos/'+key(name)).set({img});const p=document.querySelector('[data-prev]');if(p){p.src=img;p.hidden=false}say('บันทึกโลโก้แล้ว')}catch{say('บันทึกโลโก้ไม่สำเร็จ ตรวจ Rules ชุดใหม่')}});
 if(db)db.collection('logos').onSnapshot(s=>{logos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelectorAll('#view .olg').forEach(x=>x.remove());deco()},()=>{});
+})();
+</script>
+<script id="pf-js">
+(()=>{
+if(!db)return;let pending=null,ph={};const d0=db.doc;
+db.doc=p=>{const r=d0(p);if(!p.startsWith('players/'))return r;return{...r,set:async o=>{await r.set(o);const img=pending;pending=null;
+if(img)try{await d0('photos/'+p.slice(8)).set({img})}catch{setTimeout(()=>say('บันทึกข้อมูลแล้ว แต่บันทึกรูปไม่สำเร็จ'),100)}}}};
+const f0=form;form=()=>{f0();pending=null;const btn=document.querySelector('#form form>button.on');if(tab!=1||!btn)return;const cur=ph[edit];
+btn.insertAdjacentHTML('beforebegin',`<label>รูปผู้เล่น<input type="file" accept="image/*" data-pf></label><img data-pfv alt="ตัวอย่างรูป" style="width:84px;height:84px;border-radius:50%;object-fit:cover" ${cur?`src="${esc(cur)}"`:'hidden'}>`)};
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-pf]')||!e.target.files[0])return;try{const i=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-m)/2,0,m,m,0,0,240,240);pending=c.toDataURL('image/webp',.85);const v=document.querySelector('[data-pfv]');v.src=pending;v.hidden=false}catch{say('เปิดรูปนี้ไม่ได้')}});
+db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]))},()=>{});
 })();
 </script>
 </body></html>
