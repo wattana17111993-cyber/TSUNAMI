@@ -763,4 +763,5 @@ document.addEventListener('change',async e=>{if(!e.target.matches('[data-pf]')||
 db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]))},()=>{});
 })();
 </script>
+<style id="toast">#msg{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;max-width:92vw;background:#0B1224;border:2px solid var(--l);border-radius:12px;padding:10px 18px;font-weight:700;box-shadow:0 8px 30px #000a}#msg:empty{display:none}</style>
 </body></html>
