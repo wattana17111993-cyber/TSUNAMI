@@ -83,7 +83,7 @@ if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได�
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-const F=[['p'],['pos'],['start'],['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['rating','เรตติ้ง'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','GK: ถูกยิง'],['saves','GK: เซฟ'],['conc','GK: เสียประตู']];
+const F=[['p'],['pos'],['start'],['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['rating','เรตติ้ง'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','GK: ถูกยิง'],['saves','GK: เซฟ'],['conc','GK: เสียประตู'],['pacc','จ่ายแม่น %'],['drib','เลี้ยงผ่าน'],['won','แย่งบอลได้'],['lost','เสียบอล'],['pen','GK: เซฟจุดโทษ']];
 const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',players.map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||players[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
 function form(){
 if(!admin||(tab!=1&&tab!=3)){$('form').innerHTML='';return}
@@ -120,8 +120,9 @@ if(new Set(stats.map(s=>s.p)).size<stats.length)return say('มีผู้เ�
 if(stats.some(s=>teamAt(players.find(p=>p.id==s.p),o.date)!=o.team))return say('มีผู้เล่นที่ไม่ได้อยู่ทีมนี้ในวันแข่ง');
 if(stats.some(s=>s.saves>s.faced&&s.faced!=null))return say('เซฟมากกว่าลูกที่ถูกยิงไม่ได้');
 if(stats.some(s=>s.shots!=null&&s.sot>s.shots))return say('ยิงตรงกรอบมากกว่าจำนวนยิงไม่ได้');
+if(stats.some(s=>s.pacc>100))return say('จ่ายแม่นต้องไม่เกิน 100%');
 if(sum(stats,'g')>o.gf)return say('ประตูรายคนรวมเกินสกอร์ทีม');
-stats.forEach(s=>{if(s.pos!='GK')s.faced=s.saves=s.conc=null})}
+stats.forEach(s=>{if(s.pos!='GK')s.faced=s.saves=s.conc=s.pen=null})}
 if(k=='players'&&matches.some(m=>m.stats.some(s=>s.p==id)&&teamAt(o,m.date)!=m.team))return say('การแก้นี้ขัดกับประวัติแมตช์เดิม');
 try{await db.doc(k+'/'+id).set(o);say('บันทึกแล้ว');go()}catch{say('บันทึกไม่สำเร็จ ตรวจสิทธิ์แล้วลองใหม่')}});
 const box=$('auth');
@@ -238,7 +239,7 @@ render();
 <script>
 (()=>{
 const base=TABS.length;TABS.push('รายละเอียดแมตช์','เปรียบเทียบ');
-const K=[['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','ถูกยิง'],['saves','เซฟ'],['conc','เสียประตู']];
+const K=[['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['shots','ยิง'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['tackles','แท็กเกิล'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','ถูกยิง'],['saves','เซฟ'],['conc','เสียประตู'],['pacc','จ่ายแม่น %'],['drib','เลี้ยงผ่าน'],['won','แย่งบอลได้'],['lost','เสียบอล'],['pen','เซฟจุดโทษ']];
 let ph={},p1='',p2='',mid='',q='';
 const nick=id=>esc(players.find(p=>p.id==id)?.nick||'-');
 const ap=id=>done().flatMap(m=>m.stats.filter(s=>s.p==id).map(s=>({...s,m})));
@@ -491,6 +492,160 @@ dlg.showModal();dlg.scrollTop=0}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b)open(b.dataset.pc);if(e.target.closest('[data-close]')||e.target==dlg)dlg.close()});
 if(db){const m=(n,f)=>db.collection(n).onSnapshot(s=>f(Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))),()=>{});m('photos',o=>ph=Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.img])));m('cards',o=>cards=o)}
 render();
+})();
+</script>
+<style id="squad">
+.sq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;margin:12px 0}@media(max-width:760px){.sq{grid-template-columns:1fr}}
+.sq .p{padding:12px;min-width:0}.sq table button{background:none;border:0;padding:0;min-height:30px;font-weight:700;cursor:pointer}.sq tr.on td{background:var(--b)!important}
+.sq .rr{width:76px;height:76px;border-radius:50%;border:5px solid;display:grid;place-items:center;font-size:26px;font-weight:700}
+.sq .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.sq .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.sq .tabs button{min-height:34px;font-size:14px}
+</style>
+<script id="heat-js">
+(()=>{
+let heat={},draft=null,down=false,last=-1,cur=null;
+const AT={GK:[50,129],CB:[50,111],LB:[14,100],RB:[86,100],CDM:[50,90],CM:[50,73],CAM:[50,53],LM:[14,68],RM:[86,68],LW:[18,32],RW:[82,32],ST:[50,20]};
+const cell=i=>{const r=Math.floor(i/20),c=i%20;return[4+c*6.93+(r%2)*3.46,5+r*6]};
+const parse=t=>Object.fromEntries(String(t||'').split(',').filter(Boolean).map(x=>x.split(':').map(Number)));
+function svg(){const{pid,mid,a}=cur;let map={};
+if(draft)map=draft.map;else a.forEach(s=>Object.entries(parse(heat[s.m.id+'_'+pid])).forEach(([k,v])=>map[k]=(map[k]||0)+v));
+const max=Math.max(1,...Object.values(map));
+const hex=Object.entries(map).map(([k,v])=>{const[x,y]=cell(+k),t=v/max;return`<polygon points="${[0,1,2,3,4,5].map(i=>(x+4*Math.sin(i*Math.PI/3)).toFixed(1)+','+(y+4*Math.cos(i*Math.PI/3)).toFixed(1)).join(' ')}" fill="hsl(145 100% ${30+30*t}%)" opacity="${.3+.65*t}"/>`}).join('');
+const m=mid&&matches.find(x=>x.id==mid),list=m?m.stats:a.slice(0,1).map(s=>({p:pid,pos:s.pos})),g={};list.forEach(s=>(g[s.pos]??=[]).push(s.p));
+const dots=Object.entries(g).map(([pos,ids])=>ids.map((i,j)=>{const[x,y]=AT[pos]||[50,70],me=i==pid;return`<circle cx="${x+(j-(ids.length-1)/2)*24}" cy="${y}" r="${me?5:4}" fill="${me?'#fff':'#0009'}" stroke="#fff" stroke-width="${me?2:1}"/>`}).join('')).join('');
+return`<svg id="heat" viewBox="0 0 100 140" role="img" aria-label="แผนที่การเคลื่อนที่" style="width:100%;max-width:320px;display:block;margin:auto;background:#111827;border-radius:8px;user-select:none;${draft?'touch-action:none;cursor:crosshair':''}"><style>#heat *{pointer-events:none}</style><g id="hx">${hex}</g><g fill="none" stroke="#fff6" stroke-width=".6"><path d="M2 2H98V138H2zM2 70H98M24 2V24H76V2M24 138V116H76V138"/><circle cx="50" cy="70" r="12"/></g>${dots}</svg>`}
+function box(){const{pid,mid,a}=cur,m=mid&&matches.find(x=>x.id==mid),best=m&&[...m.stats].filter(s=>s.rating!=null).sort((x,y)=>y.rating-x.rating)[0];
+return`<p style="text-align:center">${m?'แมตช์นี้':'รวม '+a.length+' นัด'}${best?.p==pid?' · <b style="color:var(--l)">★ Player of the Match</b>':''}</p>${svg()}${admin?(mid&&a.length?`<p style="text-align:center">${draft?'<button class="on" data-h="save">บันทึก</button> <button data-h="clear">ล้าง</button> <button data-h="cancel">ยกเลิก</button><br>แตะหรือลากบนสนาม ระบายซ้ำจะเข้มขึ้น':'<button data-h="paint">🖌️ ระบายพื้นที่การเล่น</button>'}</p><label style="display:block;text-align:center">📷 แปลงจากภาพในเกม<input type="file" accept="image/*" data-conv="heat"></label>`:'<p style="text-align:center"><small>เลือกแมตช์ด้านบนเพื่อระบายพื้นที่</small></p>'):''}`}
+window.heatBox=(pid,mid,a)=>{if(draft&&draft.key!=mid+'_'+pid)draft=null;cur={pid,mid,a};return`<div id="heatbox">${box()}</div>`};
+const redraw=()=>{if($('heatbox'))$('heatbox').innerHTML=box()};
+window.setHeat=m=>{draft={key:cur.mid+'_'+cur.pid,map:m};redraw()};
+function paint(e){const s=$('heat'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());let best=-1,bd=30;
+for(let r=0;r<23;r++)for(let c=0;c<14;c++){const[x,y]=cell(r*20+c),d=(x-p.x)**2+(y-p.y)**2;if(d<bd){bd=d;best=r*20+c}}
+if(best<0||best==last)return;last=best;const[bx,by]=cell(best);
+for(let r=0;r<23;r++)for(let c=0;c<14;c++){const i=r*20+c,[x,y]=cell(i);if(Math.hypot(x-bx,y-by)<8)draft.map[i]=Math.min(30,(draft.map[i]||0)+(i==best?3:1))}
+$('hx').innerHTML=new DOMParser().parseFromString(svg(),'text/html').querySelector('#hx').innerHTML}
+document.addEventListener('pointerdown',e=>{if(draft&&e.target.closest('#heat')){down=true;last=-1;paint(e)}});
+document.addEventListener('pointermove',e=>{if(down&&draft&&$('heat'))paint(e)});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>down=false));
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b)return;const key=cur.mid+'_'+cur.pid,h=b.dataset.h;
+if(h=='paint')draft={key,map:parse(heat[key])};if(h=='clear')draft.map={};if(h=='cancel')draft=null;
+if(h=='save'){const cells=Object.entries(draft.map).map(x=>x.join(':')).join(',');try{await db.doc('heat/'+key).set({cells});heat[key]=cells;draft=null;say('บันทึกแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจ Rules ชุดใหม่')}}redraw()});
+if(db)db.collection('heat').onSnapshot(s=>{heat=Object.fromEntries(s.docs.map(d=>[d.id,d.data().cells]));if(!draft)redraw()},()=>{});
+})();
+</script>
+<dialog id="zoom" aria-label="ภาพขยาย" style="padding:0;border:0;background:none;max-width:96vw;max-height:94vh"><img alt="ภาพจากเกม" style="max-width:96vw;max-height:92vh;display:block"></dialog>
+<script id="shot-js">
+(()=>{
+const cache={};let key='';
+const inner=()=>{const list=Object.entries(cache[key]||{}).sort((a,b)=>a[1].at-b[1].at);
+return`<h3>ภาพจากเกม</h3>${list.map(([id,v])=>`<figure style="margin:0 0 10px"><img data-zoom src="${esc(v.img)}" alt="ภาพจากเกม" style="width:100%;border-radius:8px;cursor:zoom-in">${admin?`<button data-shdel="${esc(id)}">ลบภาพ</button>`:''}</figure>`).join('')||'<p>ยังไม่มีภาพ</p>'}${admin?'<label>อัปโหลดภาพ (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple data-shot></label>':''}`};
+const redraw=()=>{if($('shotbox'))$('shotbox').innerHTML=inner()};
+window.shotBox=(pid,mid)=>{if(!mid)return'<p style="text-align:center"><small>เลือกแมตช์ด้านบนเพื่อดูหรืออัปโหลดภาพจากเกม</small></p>';
+key=mid+'_'+pid;const k=key;if(db&&!(k in cache)){cache[k]={};firebase.database().ref('shots/'+k).on('value',v=>{cache[k]=v.val()||{};if(k==key)redraw()},()=>{})}
+return`<div id="shotbox">${inner()}</div>`};
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-shot]'))return;const k=key,files=[...e.target.files];say('กำลังอัปโหลด…');
+try{for(const f of files){const i=await createImageBitmap(f),r=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+await firebase.database().ref('shots/'+k).push({img:c.toDataURL('image/jpeg',.75),at:Date.now()})}say('อัปโหลดแล้ว')}catch{say('อัปโหลดไม่สำเร็จ ตรวจ Rules ชุดใหม่ หรือใช้รูปที่เล็กลง')}});
+document.addEventListener('click',async e=>{const z=$('zoom');if(e.target.matches('[data-zoom]')){z.firstElementChild.src=e.target.src;z.showModal();return}if(e.target.closest('#zoom'))return z.close();
+const b=e.target.closest('[data-shdel]');if(!b)return;if(b.textContent!='ยืนยันลบ'){b.textContent='ยืนยันลบ';return}
+try{await firebase.database().ref('shots/'+key+'/'+b.dataset.shdel).remove()}catch{say('ลบไม่สำเร็จ')}});
+})();
+</script>
+<script id="gkmap-js">
+(()=>{
+let data={},cur=null,draft=null,type='s',pending=null;
+const C={s:'#22ff88',g:'#f87171',m:'#9AAAC4'};
+const parse=t=>{try{return JSON.parse(t||'[]')}catch{return[]}};
+const shots=()=>draft?draft.list:cur.a.flatMap(s=>parse(data[s.m.id+'_'+cur.pid]));
+const svg=(id,vb,body)=>`<svg id="${id}" viewBox="${vb}" style="width:100%;max-width:380px;display:block;margin:6px auto;background:#111827;border-radius:8px;touch-action:manipulation;${draft?'cursor:crosshair':''}">${body}</svg>`;
+function box(){const{pid,mid,a}=cur,l=shots(),r=avg(a,'rating');
+const mark=(x,y,t)=>`<circle cx="${+x}" cy="${+y}" r="2.6" fill="${C[t]||C.m}" stroke="#fff" stroke-width=".5"/>`;
+const goal=svg('ggoal','0 0 100 52',`<path d="M12 46V10H88V46" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M0 46H100" stroke="#fff" stroke-width=".5"/>${l.map(s=>mark(s.gx,s.gy,s.t)).join('')}${pending?mark(pending.gx,pending.gy,type):''}`);
+const field=svg('gfield','0 0 100 70',`<path d="M2 2H98V68H2zM22 2V28H78V2M37 2V13H63V2M40 28Q50 37 60 28M38 68Q50 52 62 68" fill="none" stroke="#fff6" stroke-width=".5"/><path d="M42 2H58" stroke="#fff" stroke-width="1.5"/>${l.map(s=>`<path d="M${+s.x} ${+s.y}L${42+(+s.gx-12)*16/76} 2" stroke="${C[s.t]||C.m}" stroke-width=".7"/>`+mark(s.x,s.y,'x').replace(C.m,'#fff')).join('')}`);
+const n=t=>l.filter(s=>s.t==t).length;
+return`<h3>Goalkeeper Rating: ${r==null?'N/A':(+r).toFixed(1)}</h3>${goal}<p style="text-align:center"><b style="color:${C.s}">● เซฟ ${n('s')}</b> &nbsp; <b style="color:${C.g}">● เสียประตู ${n('g')}</b> &nbsp; <b style="color:${C.m}">● หลุดกรอบ ${n('m')}</b></p>${field}<p style="text-align:center">ALL SHOTS ${l.length}</p>`+
+(!admin?'':!mid||!a.length?'<p><small>เลือกแมตช์ด้านบนเพื่อบันทึกจุดยิง</small></p>':!draft?'<p style="text-align:center"><button data-g="edit">✏️ บันทึกจุดยิง</button></p><label style="display:block;text-align:center">📷 แปลงจากภาพในเกม<input type="file" accept="image/*" data-conv="gk"></label>':`<p style="text-align:center">${[['s','เซฟ'],['g','เสียประตู'],['m','หลุดกรอบ']].map(([k,t])=>`<button data-g="${k}" class="${type==k?'on':''}">${t}</button>`).join(' ')}</p><p style="text-align:center" role="status">${pending?'② แตะสนาม: ยิงจากตรงไหน':'① แตะประตู: บอลไปตรงไหน'}</p><p style="text-align:center"><button data-g="undo">ลบลูกล่าสุด</button> <button class="on" data-g="save">บันทึก</button> <button data-g="cancel">ยกเลิก</button></p>`)}
+window.gkBox=(pid,mid,a)=>{if(draft&&draft.key!=mid+'_'+pid){draft=null;pending=null}cur={pid,mid,a};return`<div id="gkbox">${box()}</div>`};
+const redraw=()=>{if($('gkbox'))$('gkbox').innerHTML=box()};
+window.setShots=l=>{draft={key:cur.mid+'_'+cur.pid,list:l};pending=null;redraw()};
+document.addEventListener('click',async e=>{const s=e.target.closest('#ggoal,#gfield');
+if(s&&draft){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse()),x=Math.round(p.x*10)/10,y=Math.round(p.y*10)/10;
+if(s.id=='ggoal')pending={gx:x,gy:y};else if(pending){draft.list.push({...pending,x,y,t:type});pending=null}return redraw()}
+const b=e.target.closest('#gkbox [data-g]');if(!b)return;const g=b.dataset.g,key=cur.mid+'_'+cur.pid;
+if(g=='edit')draft={key,list:parse(data[key])};else if(C[g])type=g;else if(g=='undo'){pending?pending=null:draft.list.pop()}else if(g=='cancel'){draft=null;pending=null}
+else if(g=='save'){const v=JSON.stringify(draft.list);try{await db.doc('gkmap/'+key).set({shots:v});data[key]=v;draft=null;pending=null;say('บันทึกแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจ Rules ชุดใหม่')}}redraw()});
+if(db)db.collection('gkmap').onSnapshot(s=>{data=Object.fromEntries(s.docs.map(d=>[d.id,d.data().shots]));if(!draft)redraw()},()=>{});
+})();
+</script>
+<script id="squad-js">
+(()=>{
+let id='',mid='',sub='sum',who='all';
+const ORDER='GK CB LB RB CDM CM CAM LM RM LW RW ST'.split(' ');
+const XY={GK:[50,130],CB:[50,110],LB:[16,102],RB:[84,102],CDM:[50,90],CM:[50,74],CAM:[50,52],LM:[16,70],RM:[84,70],LW:[18,34],RW:[82,34],ST:[50,22]};
+const col=r=>r==null?'var(--m)':r>=7?'#4ade80':r>=6?'#facc15':'#fb923c';
+const pct=(a,x,y)=>{const f=a.filter(s=>s[x]!=null&&s[y]!=null),n=sum(f,y);return n?Math.round(sum(f,x)*100/n):null};
+const S={sum:[['ประตู','g'],['แอสซิสต์','a'],['ยิง','shots'],['จ่ายบอล','passes'],['เลี้ยงผ่าน','drib'],['แท็กเกิล','tackles'],['แย่งบอลได้','won'],['เสียบอล','lost'],['นาที','min']],
+shot:[['ประตู','g'],['ยิง','shots'],['ยิงตรงกรอบ','sot'],['ยิงตรงกรอบ %',a=>pct(a,'sot','shots')]],
+pass:[['จ่ายบอล','passes'],['จ่ายแม่น % (เฉลี่ย)',a=>avg(a,'pacc')],['แอสซิสต์','a'],['เลี้ยงผ่าน','drib']],
+def:[['แท็กเกิล','tackles'],['ตัดบอล','inter'],['เคลียร์','clear'],['แย่งบอลได้','won'],['ใบเหลือง','yellow'],['ใบแดง','red']],
+gk:[['ลูกที่ถูกยิง','faced'],['เซฟ','saves'],['% เซฟ',a=>pct(a,'saves','faced')],['เสียประตู','conc'],['เซฟจุดโทษ','pen'],['คลีนชีต',a=>new Set(a.filter(s=>s.pos=='GK'&&s.m.ga==0).map(s=>s.m.id)).size]]};
+const val=(a,k)=>na(typeof k=='function'?k(a):sum(a,k));
+function view(){
+const ms=done().filter(m=>!mid||m.id==mid),all=ms.flatMap(m=>m.stats.map(s=>({...s,m})));
+const rows=players.map(p=>({p,a:all.filter(s=>s.p==p.id)})).filter(x=>(x.a.length||(!mid&&teamAt(x.p,'9999')==team))&&(who=='all'||(who=='gk')==(x.p.pos=='GK'))).sort((a,b)=>ORDER.indexOf(a.p.pos)-ORDER.indexOf(b.p.pos));
+const c=rows.find(x=>x.p.id==id)||rows[0];
+const list=table(['POS','ชื่อ','RR','G','AST'],rows.map(({p,a})=>{const r=avg(a,'rating');return[esc(p.pos),`<button data-sq="${esc(p.id)}" data-on="${c.p.id==p.id?1:''}">${esc(p.nick)}</button>`,`<b style="color:${col(r)}">${r==null?'-':(+r).toFixed(1)}</b>`,sum(a,'g')??'-',sum(a,'a')??'-']}));
+const filters=`<p><select data-sqm aria-label="เลือกแมตช์"><option value="">สถิติรวมทุกนัด</option>${done().map(m=>`<option value="${esc(m.id)}" ${m.id==mid?'selected':''}>${esc(m.date)} vs ${esc(m.opp)}</option>`).join('')}</select> ${[['all','ทั้งหมด'],['gk','GK'],['out','ผู้เล่นสนาม']].map(([k,l])=>`<button data-sqw="${k}" class="${who==k?'on':''}">${l}</button>`).join(' ')}</p>`;
+if(!c)return filters+'<div class="p">ยังไม่มีผู้เล่น</div>';
+const{p,a}=c,r=avg(a,'rating'),n={};a.forEach(s=>n[s.pos]=(n[s.pos]||0)+1);
+const pitch=heatBox(p.id,mid,a);
+return filters+`<div class="sq"><div class="p">${list}</div><div class="p"><div class="hd"><div><b style="font-size:24px">${esc(p.nick)}</b><br><small>${esc(p.pos)} · #${esc(p.num??'-')} · ${esc(p.ea)} · ลงเล่น ${a.length}</small></div><div class="rr" style="border-color:${col(r)}">${r==null?'N/A':(+r).toFixed(1)}</div></div>
+<p><button data-pc="${esc(p.id)}">ดูการ์ด</button>${admin?` <button data-e="players:${esc(p.id)}">แก้ไข</button> <button data-d="players:${esc(p.id)}">ลบ</button>`:''}</p>
+<div class="tabs">${[['sum','สรุป'],['shot','การยิง'],['pass','การจ่าย'],['def','เกมรับ'],['gk','ผู้รักษาประตู']].map(([k,l])=>`<button data-sqs="${k}" class="${sub==k?'on':''}">${l}</button>`).join('')}</div>
+${table(['สถิติ',esc(p.nick),'ทั้งทีม'],S[sub].map(([l,k])=>[l,val(a,k),val(all,k)]))}${sub=='gk'?gkBox(p.id,mid,a):''}${pitch}</div></div>`+(who=='gk'?`<div class="p"><h3>อันดับผู้รักษาประตู</h3>${table(['GK','ลงเล่น','เซฟ','% เซฟ','คลีนชีต','เสียประตู','เรตติ้ง'],[...rows].sort((x,y)=>(sum(y.a,'saves')??0)-(sum(x.a,'saves')??0)).map(x=>[esc(x.p.nick),x.a.length,val(x.a,'saves'),val(x.a,S.gk[2][1]),val(x.a,S.gk[5][1]),val(x.a,'conc'),na(avg(x.a,'rating'))]))}</div>`:'')}
+const draw=()=>{if(tab!=1)return;$('view').innerHTML=view();document.querySelector('.sq [data-on="1"]')?.closest('tr').classList.add('on')};
+const r0=render;render=()=>{if(tab==2){tab=1;who='gk';form()}r0();document.querySelector('#tabs [data-tab="2"]')?.remove();draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sq],[data-sqs],[data-sqw]');if(!b)return;const x=b.dataset;
+if(x.sq){id=x.sq;if(players.find(p=>p.id==id)?.pos=='GK')sub='gk';else if(sub=='gk')sub='sum'}if(x.sqs)sub=x.sqs;if(x.sqw){who=x.sqw;sub=who=='gk'?'gk':'sum'}draw()});
+document.addEventListener('change',e=>{if(e.target.matches('[data-sqm]')){mid=e.target.value;draw()}});
+render();
+})();
+</script>
+<dialog id="cv" aria-label="แปลงภาพเป็นแผนภาพ" style="width:min(720px,96vw);background:#111D38;color:#fff;border:2px solid var(--l);border-radius:12px;padding:10px"><p id="cvt" role="status"></p><canvas id="cvc" style="width:100%;touch-action:manipulation;cursor:crosshair"></canvas><p><button id="cvr">เริ่มแตะใหม่</button> <button id="cvx">ยกเลิก</button></p></dialog>
+<script id="conv-js">
+(()=>{
+// box = two tapped corners in image pixels; T = the same corners in diagram units
+function mapper(b,T){const sx=(T[2]-T[0])/(b[1].x-b[0].x),sy=(T[3]-T[1])/(b[1].y-b[0].y);return{to:(x,y)=>[T[0]+(x-b[0].x)*sx,T[1]+(y-b[0].y)*sy],from:(u,v)=>[b[0].x+(u-T[0])/sx,b[0].y+(v-T[1])/sy],sx}}
+function detectHeat(d,w,h,b){const M=mapper(b,[2,2,98,138]),out={};
+for(let r=0;r<23;r++)for(let c=0;c<14;c++){const u=4+c*6.93+(r%2)*3.46,v=5+r*6;if(u>98||v>138)continue;let n=0,hit=0,lum=0;
+for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const[x,y]=M.from(u+i,v+j).map(Math.round);if(x<0||y<0||x>=w||y>=h)continue;const k=(y*w+x)*4,R=d[k],G=d[k+1],B=d[k+2];n++;if(G>75&&G-R>35&&G-B>5){hit++;lum+=G}}
+if(n&&hit/n>.3)out[r*20+c]=Math.max(1,Math.min(30,Math.round(hit/n*Math.max(0,lum/hit-60)/195*30)))}return out}
+function blobs(w,h,x0,y0,x1,y1,test,min){const seen=new Set(),res=[];x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(w-1,x1|0);y1=Math.min(h-1,y1|0);
+for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(seen.has(y*w+x)||!test(x,y))continue;const st=[[x,y]];seen.add(y*w+x);let n=0,X=0,Y=0;
+while(st.length){const[a,c]=st.pop();n++;X+=a;Y+=c;for(const[p,q]of[[a+1,c],[a-1,c],[a,c+1],[a,c-1]])if(p>=x0&&p<=x1&&q>=y0&&q<=y1&&!seen.has(q*w+p)&&test(p,q)){seen.add(q*w+p);st.push([p,q])}}
+if(n>=min)res.push({x:X/n,y:Y/n,n})}return res}
+function detectShots(d,w,h,goal,pitch){const G=mapper(goal,[12,10,88,46]),P=mapper(pitch,[2,2,98,68]);
+const px=(x,y)=>{const k=(y*w+x)*4;return[d[k],d[k+1],d[k+2]]};
+const gw=goal[1].x-goal[0].x,gh=goal[1].y-goal[0].y,min=Math.max(12,(gw*.025)**2);
+const find=(test,t)=>blobs(w,h,goal[0].x-gw*.18,goal[0].y-gh*.3,goal[1].x+gw*.18,goal[1].y-4,(x,y)=>test(...px(x,y)),min).map(o=>{const[gx,gy]=G.to(o.x,o.y);return{gx,gy,t}});
+const marks=[...find((r,g,b)=>g>150&&g-r>60&&g-b>30,'s'),...find((r,g,b)=>r>160&&r-g>60&&r-b>50,'g')];
+const k=Math.max(2,Math.round((pitch[1].x-pitch[0].x)*.009)),white=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&Math.min(...px(x,y))>200;
+const core=(x,y)=>white(x,y)&&white(x+k,y)&&white(x-k,y)&&white(x,y+k)&&white(x,y-k);
+const dots=blobs(w,h,pitch[0].x,pitch[0].y+4,pitch[1].x,pitch[1].y,core,3).map(o=>{const[x,y]=P.to(o.x,o.y);return{x,y}});
+const r1=v=>Math.round(v*10)/10;marks.sort((a,b)=>a.gx-b.gx);dots.sort((a,b)=>a.x-b.x);
+return{shots:marks.slice(0,dots.length).map((m,i)=>({gx:r1(m.gx),gy:r1(m.gy),x:r1(dots[i].x),y:r1(dots[i].y),t:m.t})),marks:marks.length,dots:dots.length}}
+
+const STEPS={heat:['① แตะมุม ซ้ายบน ของสนาม','② แตะมุม ขวาล่าง ของสนาม'],gk:['① แตะมุม ซ้ายบน ของกรอบประตู (เสาตัดคาน)','② แตะโคนเสา ขวา ของประตู','③ แตะมุม ซ้ายบน ของสนาม','④ แตะมุม ขวาล่าง ของสนาม']};
+let kind='',img=null,pts=[];const c=$('cvc'),x=c.getContext('2d');
+const show=()=>{x.drawImage(img,0,0,c.width,c.height);pts.forEach(p=>{x.fillStyle='#ff00ff';x.beginPath();x.arc(p.x,p.y,c.width*.008+2,0,7);x.fill()});$('cvt').textContent=STEPS[kind][pts.length]||''};
+document.addEventListener('change',async e=>{const k=e.target.dataset?.conv;if(!k||!e.target.files[0])return;try{img=await createImageBitmap(e.target.files[0]);const r=Math.min(1,1400/img.width);c.width=img.width*r;c.height=img.height*r;kind=k;pts=[];$('cv').showModal();show()}catch{say('เปิดภาพนี้ไม่ได้')}e.target.value=''});
+$('cvr').onclick=()=>{pts=[];show()};$('cvx').onclick=()=>$('cv').close();
+c.onclick=e=>{const r=c.getBoundingClientRect();pts.push({x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height});
+if(pts.length%2==0&&(pts.at(-1).x<=pts.at(-2).x||pts.at(-1).y<=pts.at(-2).y)){pts.splice(-2);show();return}
+show();if(pts.length<STEPS[kind].length)return;
+x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;$('cv').close();
+if(kind=='heat'){const m=detectHeat(d,c.width,c.height,pts);if(!Object.keys(m).length)return say('ไม่พบพื้นที่สีเขียว ลองแตะมุมใหม่');setHeat(m)}
+else{const r2=detectShots(d,c.width,c.height,pts.slice(0,2),pts.slice(2));if(!r2.shots.length)return say('อ่านจุดยิงไม่ได้ ให้แตะบันทึกเอง');setShots(r2.shots)}
+say('แปลงแล้ว ตรวจความถูกต้อง แก้ได้ แล้วกด “บันทึก”')};
 })();
 </script>
 </body></html>
