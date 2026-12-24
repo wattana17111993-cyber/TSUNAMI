@@ -669,7 +669,7 @@ body.academy #tabs button[data-tab]:not(.on):hover{background:var(--s2)!importan
 .pd{display:flex;justify-content:center;align-items:flex-end;gap:8px;text-align:center}.pd>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .pd .av{width:84px;height:84px;background-position:top center!important;cursor:pointer;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;border:3px solid var(--l);background:var(--s2) center/cover;font-size:24px;font-weight:700}
 .pd .st{margin-top:6px;border-radius:10px 10px 0 0;background:linear-gradient(var(--l),var(--b));color:#0B1224;font-size:26px;font-weight:700;display:grid;place-items:center}
-.gc{display:flex;gap:8px;align-items:flex-end;height:130px;overflow-x:auto}.gc div{flex:1;min-width:34px;display:flex;gap:3px;align-items:flex-end;justify-content:center}.gc i{width:12px;border-radius:5px 5px 0 0;background:var(--l)}.gc i+i{background:#f87171}
+.gc{display:flex;gap:8px;align-items:flex-end;overflow-x:auto}.gc div{flex:1;min-width:60px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;justify-content:center}.gc span{display:flex;flex-direction:column;align-items:center;font-size:20px}.gc i{width:18px;border-radius:5px 5px 0 0;background:var(--l)}.gc span+span i{background:#f87171}.gc small{width:100%;text-align:center;color:var(--m);font-size:11px;overflow-wrap:anywhere}
 </style>
 <script id="ov-js">
 (()=>{
@@ -683,7 +683,7 @@ return`<div class="p"><h3>${title}</h3>${r.length?`<div class="pd">${one(1,62)}$
 const banner=m?`<div class="ob"><small>นัดล่าสุด · ${esc(m.comp)} · ${esc(m.date)}</small><div class="sc"><span>${T[team]}</span><span class="n">${+m.gf} : ${+m.ga}</span><span>${esc(m.opp)}</span></div><b class="${res(m)}">${{W:'ชัยชนะ',D:'เสมอ',L:'พ่ายแพ้'}[res(m)]}</b></div>`:'<div class="ob"><h3 style="border:0">ยังไม่มีแมตช์ บันทึกนัดแรกของทีม</h3></div>';
 const chart=d.slice(0,10).reverse(),max=Math.max(1,...chart.flatMap(x=>[x.gf,x.ga]));
 return banner+`<div class="os">${[['⚽ แข่ง',d.length],['🏆 ชนะ',n('W')],['🤝 เสมอ',n('D')],['💔 แพ้',n('L')],['📈 อัตราชนะ',d.length?Math.round(n('W')*100/d.length)+'%':'N/A'],['🥅 ได้ : เสีย',gf+':'+ga],['🧤 คลีนชีต',d.filter(x=>x.ga==0).length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>
-<div class="duo"><div class="p" style="text-align:center"><h3>ฟอร์ม 5 นัดล่าสุด</h3><p class="fm">${d.slice(0,5).reverse().map(x=>`<i class="${res(x)}"><b>${res(x)}</b></i>`).join('')||'-'}</p></div><div class="p"><h3>ประตู ได้ / เสีย</h3><div class="gc">${chart.map(x=>`<div title="${esc(x.opp)} ${+x.gf}-${+x.ga}"><i style="height:${x.gf*110/max+3}px"></i><i style="height:${x.ga*110/max+3}px"></i></div>`).join('')||'-'}</div></div></div>
+<div class="duo"><div class="p" style="text-align:center"><h3>ฟอร์ม 5 นัดล่าสุด</h3><p class="fm">${d.slice(0,5).reverse().map(x=>`<i class="${res(x)}"><b>${res(x)}</b></i>`).join('')||'-'}</p></div><div class="p"><h3>ประตู ได้ / เสีย</h3><div class="gc">${chart.map(x=>`<div title="${esc(x.opp)} ${+x.gf}-${+x.ga}"><span><b style="color:var(--l)">${+x.gf}</b><i style="height:${x.gf*90/max+3}px"></i></span><span><b style="color:#f87171">${+x.ga}</b><i style="height:${x.ga*90/max+3}px"></i></span><small>${esc(x.opp)}</small></div>`).join('')||'-'}</div></div></div>
 <div class="duo">${podium('👟 ดาวซัลโว',a=>sum(a,'g')??0)}${podium('🎯 จอมแอสซิสต์',a=>sum(a,'a')??0)}${podium('⭐ เรตติ้งสูงสุด',a=>+(avg(a,'rating')??0),v=>v.toFixed(1))}</div>`}
 const draw=()=>{if(tab==0)$('view').innerHTML=view()};
 const r0=render;render=()=>{r0();draw()};
