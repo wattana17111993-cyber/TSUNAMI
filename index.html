@@ -271,6 +271,40 @@ if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=
 render();
 })();
 </script>
+<style id="parade">
+#parade{overflow:hidden;margin-top:30px;padding:14px 0 70px;background:linear-gradient(transparent 55%,#14603a 55%);border-top:1px solid var(--c)}
+#parade .tr{display:flex;width:max-content;animation:march 60s linear infinite}#parade:hover .tr,#parade:hover .tr *{animation-play-state:paused}
+#parade svg{width:66px;height:110px;flex:none;margin:0 3px;overflow:visible}
+#parade .bd{animation:hop .6s ease-in-out infinite alternate}#parade .l1,#parade .l2,#parade .a1,#parade .a2{animation:swing .6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 8%}
+#parade .l2{animation-direction:alternate-reverse}
+#parade svg:nth-child(3n) .a1,#parade svg:nth-child(3n) .a2{animation-name:dance}#parade svg:nth-child(3n) .a2{animation-direction:alternate-reverse}
+#parade svg:nth-child(5n) .bd{animation-name:sway;transform-origin:30px 90px}
+#parade .jg{animation:juggle .6s ease-in infinite alternate}#parade .db{animation:roll .6s ease-in-out infinite alternate}
+@keyframes juggle{from{transform:translateY(-34px)}to{transform:translateY(0)}}@keyframes roll{from{transform:translateX(-10px)}to{transform:translateX(9px)}}
+#parade svg:nth-child(3n+2) .a1{animation:none!important;transform:rotate(-30deg)}#parade svg:nth-child(3n+2) .a2{animation:none!important;transform:rotate(30deg)}
+@keyframes march{to{transform:translateX(-50%)}}@keyframes hop{to{transform:translateY(-6px)}}@keyframes swing{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}@keyframes dance{from{transform:rotate(100deg)}to{transform:rotate(170deg)}}@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){#parade .tr,#parade .tr *{animation:none!important}#parade .tr{flex-wrap:wrap;width:auto;justify-content:center}#parade svg[aria-hidden]{display:none}}
+</style>
+<div id="parade" role="img" aria-label="ขบวนตัวการ์ตูนทีม TSUNAMI เดินเต้น"><div class="tr"></div></div>
+<script id="parade-js">
+(()=>{
+// hair colour, style, top, pants, skin (0-2), extras: g shades, m mask, k skull, b beard, h headphones, s shorts, c cap
+const P=`111,2,4a1f28,333,0,h|2e8b2e,1,4a1f28,333,2,h|e86aa8,3,b8222c,34425a,1,g|2a1a10,0,4d5a2a,222,0,b|111,0,9aa0ad,222,2,s|111,2,6fae9a,667,0,g|5a8a3a,3,555a63,222,1,b|ddd,3,f2f2f2,222,0,|8a7a55,1,4d5a2a,222,1,b|221710,2,30343c,333,0,
+111,2,9aa0ad,333,1,g|999,3,17171a,222,1,s|d98a1e,3,c9b99c,222,2,s|111,4,17171a,333,1,cs|4a2e18,0,8b8b90,666,0,s|111,2,c9b99c,222,0,|111,0,4a1f28,333,1,h|2bb5d9,3,c9b99c,ddd,0,|111,0,17171a,17171a,2,k|2a1a10,0,4a1f28,333,1,bh
+2a1a10,2,1f4d3a,222,0,gs|8a5a30,0,c0262e,222,0,ms|c0306a,3,4a1f28,333,1,h|7a3fd0,2,233a8a,6b86a8,0,|4a2e18,1,17171a,222,1,|111,0,6b4a2e,555,0,g|111,1,8b8b90,222,2,s|d9a84e,3,8a2430,222,1,bs|111,0,17171a,1f6f9a,1,gs`.split(/[|\n]/);
+const SK=['#f0c29e','#cf9468','#8a5a3c'];
+const ball=(x,y,r,c)=>`<g class="${c}"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#111"/><path d="M${x} ${y-r*.45}l${r*.45} ${r*.32}l${-r*.17} ${r*.53}h${-r*.56}l${-r*.17} ${-r*.53}Z" fill="#111"/></g>`;
+const one=(t,i,copy)=>{const[h,y,c,p,sk,e]=t.split(','),H='#'+h,C='#'+c,Q='#'+p,S=SK[sk],has=k=>e.includes(k),skull=has('k'),F=skull?'#eee':S;
+const hair=y==1?`<circle cx="30" cy="18" r="21" fill="${H}"/>`:y==2?`<path d="M12 28Q10 2 30 4Q50 2 48 28L44 40H38V16H22V40H16Z" fill="${H}"/>`:y==3?`<path d="M13 24L12 8L20 12L24 2L31 9L39 2L41 11L49 9L47 24Q30 10 13 24" fill="${H}"/>`:`<path d="M14 24Q12 5 30 6Q48 5 46 24Q30 12 14 24" fill="${H}"/>`;
+const leg=(x,n)=>`<g class="l${n}"><rect x="${x}" y="68" width="9" height="24" rx="4" fill="${has('s')?S:Q}"/>${has('s')?`<rect x="${x}" y="68" width="9" height="11" fill="${Q}"/>`:''}<ellipse cx="${x+5}" cy="93" rx="7" ry="4" fill="#fff" stroke="#222"/></g>`;
+const arm=(x,n)=>`<g class="a${n}"><rect x="${x}" y="47" width="7" height="22" rx="3.5" fill="${C}"/><circle cx="${x+3.5}" cy="69" r="4" fill="${F}"/></g>`;
+return`<svg viewBox="0 0 60 100" ${copy?'aria-hidden="true"':''}><ellipse cx="30" cy="97" rx="18" ry="3" fill="#0005"/><g class="bd" style="animation-delay:-${i%4*.15}s">${leg(20,1)}${leg(31,2)}${arm(11,1)}${arm(42,2)}<path d="M18 46Q30 40 42 46L41 72H19Z" fill="${C}"/>${skull?'<path d="M30 46V70M23 52H37M24 58H36M25 64H35" stroke="#fff" stroke-width="2"/>':''}
+${y==1?hair:''}<circle cx="30" cy="26" r="17" fill="${F}"/>${y!=1?hair:''}${has('c')?'<path d="M13 21Q30 0 47 21Z" fill="#888"/><rect x="28" y="18" width="26" height="4" rx="2" fill="#777"/>':''}
+${has('g')?'<rect x="17" y="23" width="26" height="8" rx="4" fill="#ff5a1f" stroke="#111"/>':has('m')?'<path d="M15 22Q30 18 45 22L42 33Q30 27 18 33Z" fill="#d01f2a"/><circle cx="23" cy="27" r="2.5"/><circle cx="37" cy="27" r="2.5"/>':`<circle cx="24" cy="28" r="${skull?4:2.3}" fill="#111"/><circle cx="36" cy="28" r="${skull?4:2.3}" fill="#111"/>`}
+${has('b')?`<path d="M17 32Q30 52 43 32Q30 40 17 32" fill="${H}"/>`:''}<path d="M25 35Q30 39 35 35" fill="none" stroke="#5a1f1f" stroke-width="1.8" stroke-linecap="round"/>${has('h')?'<path d="M16 42Q30 54 44 42" fill="none" stroke="#111" stroke-width="3"/><circle cx="17" cy="42" r="4" fill="#c0262e"/><circle cx="43" cy="42" r="4" fill="#c0262e"/>':''}${i%3==1?ball(30,62,9,'')+`<circle cx="19" cy="63" r="4" fill="${F}"/><circle cx="41" cy="63" r="4" fill="${F}"/>`:''}</g>${i%3==0?ball(49,89,7,'jg'):i%3==2&&i%2?ball(50,92,6,'db'):''}</svg>`};
+document.querySelector('#parade .tr').innerHTML=[0,1].map(c=>P.map((t,i)=>one(t,i,c)).join('')).join('');
+})();
+</script>
 <div id="music"><div id="mp" hidden><select id="song" aria-label="เลือกเพลง"></select><button id="prev">⏮</button><button id="next">⏭</button> <a href="https://suno.com/playlist/570d5535-98f2-4274-8219-bb2659a49d44" target="_blank" rel="noopener">เพลย์ลิสต์ทั้งหมด</a><div id="st" role="status"></div><div id="pl"></div><audio id="au" controls preload="none" style="width:100%;margin-top:8px"></audio></div><button id="mt" class="on">♫ เพลงทีม</button></div>
 <style>#music{position:fixed;right:10px;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;text-align:right;width:min(360px,94vw);pointer-events:none}#music>*{pointer-events:auto}#mp{background:var(--s);border:1px solid var(--c);border-radius:12px;padding:10px;margin-bottom:8px;text-align:left}#mp select{width:100%;margin-bottom:6px}#mp a{color:var(--c)}#pl iframe{width:100%;height:240px;border:0;margin-top:8px;border-radius:8px}</style>
 <script>
