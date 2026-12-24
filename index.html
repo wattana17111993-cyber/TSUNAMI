@@ -403,26 +403,32 @@ body{padding-left:230px}
 const me=TABS.length;TABS.push('การ์ดสถิติ');let pid='',data={};
 const load=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 async function paint(){const p=players.find(x=>x.id==pid),c=$('card');if(!p||!c)return;
-const im=await load(data[pid]?.full),logo=await load(document.querySelector('.logo')?.src);await document.fonts.load('700 40px "Chakra Petch"','กA1');if(!c.isConnected||p.id!=pid)return;
-const x=c.getContext('2d'),txt=(t,X,Y,s,col='#fff',al='center',w=860)=>{x.font=`700 ${s}px "Chakra Petch",sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y,w)};
-x.fillStyle='#0B1224';x.fillRect(0,0,900,1350);for(let i=0;i<900;i+=90){x.fillStyle='#1769D230';x.fillRect(i,0,45,1350)}
-const g=x.createRadialGradient(450,620,50,450,620,520);g.addColorStop(0,'#1769D288');g.addColorStop(1,'#0B122400');x.fillStyle=g;x.fillRect(0,0,900,1350);
-if(im){const k=Math.min(480/im.width,900/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,450-w/2,1130-h,w,h)}else{const cr=await load(CREST);if(cr)x.drawImage(cr,300,500,300,300*cr.height/cr.width)}
-if(logo)x.drawImage(logo,24,24,150,150*logo.height/logo.width);
-x.fillStyle='#CFFF00';x.fillRect(200,30,676,128);txt('เปิดสถิติ '+p.nick+(p.num?' #'+p.num:''),538,88,44,'#0B1224','center',640);txt(T[team]+' · '+p.pos+' · '+(season||'ทุกซีซัน'),538,134,28,'#0B1224','center',640);
+const im=await load(data[pid]?.full),cr=await load(CREST);await document.fonts.load('700 40px "Chakra Petch"','กA1');if(!c.isConnected||p.id!=pid)return;
+const x=c.getContext('2d'),A=team=='a'?'#FF8A1F':'#CFFF00',B=team=='a'?'#FFC14D':'#43C7D9';
+const txt=(t,X,Y,s,col='#fff',al='center',w=860)=>{x.font=`italic 700 ${s}px "Chakra Petch",sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y,w)};
+const poly=(pts,fill,line)=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=fill;x.fill();if(line){x.strokeStyle=line;x.lineWidth=3;x.stroke()}};
+const bg=x.createLinearGradient(0,0,900,1350);bg.addColorStop(0,team=='a'?'#2a1408':'#0c1d48');bg.addColorStop(1,'#050914');x.fillStyle=bg;x.fillRect(0,0,900,1350);
+poly([[560,0],[760,0],[300,1350],[100,1350]],team=='a'?'#c2560c33':'#1769D233');poly([[790,0],[830,0],[370,1350],[330,1350]],A+'44');poly([[850,0],[862,0],[402,1350],[390,1350]],B+'66');
+x.globalAlpha=.09;txt(p.num||p.pos,450,780,p.num?600:330,'#fff');x.globalAlpha=1;
+const g=x.createRadialGradient(450,700,30,450,700,460);g.addColorStop(0,B+'88');g.addColorStop(1,B+'00');x.fillStyle=g;x.fillRect(0,0,900,1350);
+if(im){const k=Math.min(520/im.width,890/im.height),w=im.width*k,h=im.height*k;x.shadowColor=A;x.shadowBlur=35;x.drawImage(im,450-w/2,1130-h,w,h);x.shadowBlur=0}else if(cr)x.drawImage(cr,300,500,300,300*cr.height/cr.width);
+const f=x.createLinearGradient(0,1000,0,1140);f.addColorStop(0,'#05091400');f.addColorStop(1,'#050914');x.fillStyle=f;x.fillRect(0,1000,900,350);
+poly([[180,30],[880,30],[840,168],[140,168]],A);poly([[150,176],[700,176],[688,214],[138,214]],'#000a',B);
+txt(p.nick,515,116,78,'#0B1224','center',620);txt('เปิดสถิติ'+(p.num?' #'+p.num:'')+' · '+T[team]+' · '+p.pos+' · '+(season||'ทุกซีซัน'),420,205,24,'#fff','center',520);
+if(cr)x.drawImage(cr,22,35,112,112*cr.height/cr.width);
 const ap=done().flatMap(m=>m.stats.filter(s=>s.p==pid).map(s=>({...s,m}))),n=k=>sum(ap,k)??'N/A';
 const mvp=done().filter(m=>[...m.stats].filter(s=>s.rating!=null).sort((a,b)=>b.rating-a.rating)[0]?.p==pid).length;
 const left=p.pos=='GK'?[['เซฟ',n('saves')],['คลีนชีต',ap.filter(s=>s.pos=='GK'&&s.m.ga==0).length],['เสียประตู',n('conc')],['ตัวจริง',ap.filter(s=>s.start).length],['MVP',mvp]]:[['ยิง',n('shots')],['จ่าย',n('passes')],['แท็กเกิล',n('tackles')],['ตัดบอล',n('inter')],['MVP',mvp]];
 const right=String(data[pid]?.awards||'').split('\n').filter(l=>l.trim()).slice(0,5).map(l=>{const[a,b]=l.split(':');return[a.trim(),(b||'1').trim()]});
-const side=(list,X,al)=>list.forEach(([l,v],i)=>{const Y=260+i*170;x.fillStyle='#43C7D9';x.fillRect(al=='left'?X:X-220,Y+78,220,4);txt(l,X,Y,28,'#fff',al,230);txt(v,X,Y+66,64,'#CFFF00',al,230)});
-side(left,30,'left');side(right,870,'right');
-[['ลงเล่น',ap.length],['ประตู',n('g')],['แอสซิสต์',n('a')],['เรตติ้ง',avg(ap,'rating')??'N/A']].forEach(([l,v],i)=>{const X=24+i*216;x.fillStyle='#111D38';x.fillRect(X,1155,204,150);x.strokeStyle='#CFFF00';x.lineWidth=3;x.strokeRect(X,1155,204,150);txt(l,X+102,1198,28);txt(v,X+102,1275,64,'#CFFF00','center',190)});
-txt('TSUNAMI DATA HUB',450,1338,22,'#43C7D9')}
+const side=(list,L)=>list.forEach(([l,v],i)=>{const Y=260+i*165,X=L?20:655,M=X+112;poly([[X+22,Y],[X+225,Y],[X+203,Y+128],[X,Y+128]],'#050914cc',B+'aa');poly(L?[[X+22,Y],[X+34,Y],[X+12,Y+128],[X,Y+128]]:[[X+213,Y],[X+225,Y],[X+203,Y+128],[X+191,Y+128]],A);txt(l,M,Y+40,28,'#fff','center',180);txt(v,M,Y+108,70,A,'center',170)});
+side(left,true);side(right,false);
+[['ลงเล่น',ap.length],['ประตู',n('g')],['แอสซิสต์',n('a')],['เรตติ้ง',avg(ap,'rating')??'N/A']].forEach(([l,v],i)=>{const X=20+i*218;poly([[X+28,1150],[X+206,1150],[X+178,1300],[X,1300]],i==3?A:'#0f1a38ee',A);txt(l,X+103,1192,30,i==3?'#0B1224':'#fff');txt(v,X+100,1275,70,i==3?'#0B1224':A,'center',165)});
+txt('TSUNAMI DATA HUB · EVERY MATCH HAS A HISTORY',450,1335,20,B);x.strokeStyle=A;x.lineWidth=8;x.strokeRect(6,6,888,1338)}
 const view=()=>`<div class="p" style="margin:12px 0;text-align:center"><h3>การ์ดสถิติผู้เล่น</h3><select data-c="p" aria-label="ผู้เล่น"><option value="">- เลือกผู้เล่น -</option>${squadOf().map(p=>`<option value="${esc(p.id)}" ${p.id==pid?'selected':''}>${esc(p.nick)}</option>`).join('')}</select>${squadOf().some(p=>p.id==pid)?`<canvas id="card" width="900" height="1350" style="width:100%;max-width:520px;display:block;margin:12px auto;border-radius:12px"></canvas><button class="on" data-c="dl">ดาวน์โหลดรูป</button>${admin?`<p><label>รูปเต็มตัว (PNG พื้นหลังใสสวยที่สุด)<input type="file" accept="image/*" data-c="img"></label></p><label>รางวัล บรรทัดละ 1 รายการ เช่น แชมป์ลีก:2<textarea id="aw">${esc(data[pid]?.awards)}</textarea></label><button data-c="aw">บันทึกรางวัล</button>`:''}`:''}</div>`;
-const draw=()=>{if(tab!=me)return;const t=$('aw')?.value;$('form').innerHTML='';$('view').innerHTML=view();if(t!=null&&$('aw')&&$('aw').dataset)$('aw').value=t;paint()};
+let shown='';const draw=()=>{if(tab!=me)return;const t=shown==pid&&$('aw')&&$('aw').value!=$('aw').defaultValue?$('aw').value:null;shown=pid;$('form').innerHTML='';$('view').innerHTML=view();if(t!=null&&$('aw'))$('aw').value=t;paint()};
 const r0=render;render=()=>{r0();draw()};
 const put=async o=>{try{await db.doc('cards/'+pid).set({...data[pid],...o});say('บันทึกแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจ Rules หรือใช้รูปที่เล็กลง')}};
-document.addEventListener('change',async e=>{const c=e.target.dataset.c;if(c=='p'){pid=e.target.value;const a=$('aw');if(a)a.remove();draw()}
+document.addEventListener('change',async e=>{const c=e.target.dataset.c;if(c=='p'){pid=e.target.value;draw()}
 if(c=='img'&&e.target.files[0]){try{const i=await createImageBitmap(e.target.files[0]),k=Math.min(1,900/i.height,600/i.width),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;v.getContext('2d').drawImage(i,0,0,v.width,v.height);await put({full:v.toDataURL('image/webp',.85)})}catch{say('เปิดรูปนี้ไม่ได้')}}});
 document.addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.c;if(c=='aw')put({awards:$('aw').value});
 if(c=='dl'){const a=document.createElement('a');a.href=$('card').toDataURL('image/png');a.download='tsunami-card.png';a.click()}});
