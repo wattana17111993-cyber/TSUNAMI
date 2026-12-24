@@ -83,7 +83,7 @@ if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได�
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-const F=[['p'],['pos'],['start'],['rating','เรตติ้ง'],['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['shots','ยิง'],['sacc','ยิงแม่น %'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['pacc','จ่ายแม่น %'],['drib','เลี้ยงบอล'],['dsr','เลี้ยงสำเร็จ %'],['tackles','แท็กเกิล'],['tsr','แท็กเกิลสำเร็จ %'],['off','ล้ำหน้า'],['foul','ทำฟาวล์'],['won','แย่งบอลได้'],['lost','เสียบอล'],['dist','ระยะวิ่ง (กม.)'],['sprint','สปรินต์ (กม.)'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','GK: ถูกยิง'],['saves','GK: เซฟ'],['conc','GK: เสียประตู'],['pen','GK: เซฟจุดโทษ']];
+const F=[['p'],['pos'],['start'],['rating','Rating'],['min','Minutes Played'],['g','Goals'],['a','Assists'],['shots','Shots'],['sacc','Shot Accuracy (%)'],['sot','Shots on Target'],['passes','Passes'],['pacc','Pass Accuracy (%)'],['drib','Dribbles'],['dsr','Dribble Success Rate (%)'],['tackles','Tackles'],['tsr','Tackle Success Rate (%)'],['off','Offsides'],['foul','Fouls Committed'],['won','Possession Won'],['lost','Possession Lost'],['dist','Distance Covered (km)'],['sprint','Distance Sprinted (km)'],['inter','Interceptions'],['clear','Clearances'],['yellow','Yellow Cards'],['red','Red Cards'],['faced','GK: Shots Faced'],['saves','GK: Saves'],['conc','GK: Goals Conceded'],['pen','GK: Penalty Saves']];
 const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',players.map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||players[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
 function form(){
 if(!admin||(tab!=1&&tab!=3)){$('form').innerHTML='';return}
@@ -239,7 +239,7 @@ render();
 <script>
 (()=>{
 const base=TABS.length;TABS.push('รายละเอียดแมตช์','เปรียบเทียบ');
-const K=[['min','นาที'],['g','ประตู'],['a','แอสซิสต์'],['shots','ยิง'],['sacc','ยิงแม่น %'],['sot','ยิงตรงกรอบ'],['passes','จ่าย'],['pacc','จ่ายแม่น %'],['drib','เลี้ยงบอล'],['dsr','เลี้ยงสำเร็จ %'],['tackles','แท็กเกิล'],['tsr','แท็กเกิลสำเร็จ %'],['off','ล้ำหน้า'],['foul','ทำฟาวล์'],['won','แย่งบอลได้'],['lost','เสียบอล'],['dist','ระยะวิ่ง (กม.)'],['sprint','สปรินต์ (กม.)'],['inter','ตัดบอล'],['clear','เคลียร์'],['yellow','ใบเหลือง'],['red','ใบแดง'],['faced','ถูกยิง'],['saves','เซฟ'],['conc','เสียประตู'],['pen','เซฟจุดโทษ']];
+const K=[['min','Minutes Played'],['g','Goals'],['a','Assists'],['shots','Shots'],['sacc','Shot Accuracy (%)'],['sot','Shots on Target'],['passes','Passes'],['pacc','Pass Accuracy (%)'],['drib','Dribbles'],['dsr','Dribble Success Rate (%)'],['tackles','Tackles'],['tsr','Tackle Success Rate (%)'],['off','Offsides'],['foul','Fouls Committed'],['won','Possession Won'],['lost','Possession Lost'],['dist','Distance Covered (km)'],['sprint','Distance Sprinted (km)'],['inter','Interceptions'],['clear','Clearances'],['yellow','Yellow Cards'],['red','Red Cards'],['faced','Shots Faced'],['saves','Saves'],['conc','Goals Conceded'],['pen','Penalty Saves']];
 let ph={},p1='',p2='',mid='',q='';
 const nick=id=>esc(players.find(p=>p.id==id)?.nick||'-');
 const ap=id=>done().flatMap(m=>m.stats.filter(s=>s.p==id).map(s=>({...s,m})));
@@ -583,11 +583,11 @@ const ORDER='GK CB LB RB CDM CM CAM LM RM LW RW ST'.split(' ');
 const XY={GK:[50,130],CB:[50,110],LB:[16,102],RB:[84,102],CDM:[50,90],CM:[50,74],CAM:[50,52],LM:[16,70],RM:[84,70],LW:[18,34],RW:[82,34],ST:[50,22]};
 const col=r=>r==null?'var(--m)':r>=7?'#4ade80':r>=6?'#facc15':'#fb923c';
 const pct=(a,x,y)=>{const f=a.filter(s=>s[x]!=null&&s[y]!=null),n=sum(f,y);return n?Math.round(sum(f,x)*100/n):null};
-const S={sum:[['ประตู','g'],['แอสซิสต์','a'],['ยิง','shots'],['ยิงแม่น %',a=>avg(a,'sacc')],['จ่ายบอล','passes'],['จ่ายแม่น %',a=>avg(a,'pacc')],['เลี้ยงบอล','drib'],['เลี้ยงสำเร็จ %',a=>avg(a,'dsr')],['แท็กเกิล','tackles'],['แท็กเกิลสำเร็จ %',a=>avg(a,'tsr')],['ล้ำหน้า','off'],['ทำฟาวล์','foul'],['แย่งบอลได้','won'],['เสียบอล','lost'],['นาที (เฉลี่ย)',a=>avg(a,'min')],['ระยะวิ่ง กม. (เฉลี่ย)',a=>avg(a,'dist')],['สปรินต์ กม. (เฉลี่ย)',a=>avg(a,'sprint')]],
-shot:[['ประตู','g'],['ยิง','shots'],['ยิงตรงกรอบ','sot'],['ยิงตรงกรอบ %',a=>pct(a,'sot','shots')]],
-pass:[['จ่ายบอล','passes'],['จ่ายแม่น % (เฉลี่ย)',a=>avg(a,'pacc')],['แอสซิสต์','a'],['เลี้ยงผ่าน','drib']],
-def:[['แท็กเกิล','tackles'],['ตัดบอล','inter'],['เคลียร์','clear'],['แย่งบอลได้','won'],['ใบเหลือง','yellow'],['ใบแดง','red']],
-gk:[['ลูกที่ถูกยิง','faced'],['เซฟ','saves'],['% เซฟ',a=>pct(a,'saves','faced')],['เสียประตู','conc'],['เซฟจุดโทษ','pen'],['คลีนชีต',a=>new Set(a.filter(s=>s.pos=='GK'&&s.m.ga==0).map(s=>s.m.id)).size]]};
+const S={sum:[['Goals','g'],['Assists','a'],['Shots','shots'],['Shot Accuracy (%)',a=>avg(a,'sacc')],['Passes','passes'],['Pass Accuracy (%)',a=>avg(a,'pacc')],['Dribbles','drib'],['Dribble Success Rate (%)',a=>avg(a,'dsr')],['Tackles','tackles'],['Tackle Success Rate (%)',a=>avg(a,'tsr')],['Offsides','off'],['Fouls Committed','foul'],['Possession Won','won'],['Possession Lost','lost'],['Minutes Played',a=>avg(a,'min')],['Distance Covered (km)',a=>avg(a,'dist')],['Distance Sprinted (km)',a=>avg(a,'sprint')]],
+shot:[['Goals','g'],['Shots','shots'],['Shots on Target','sot'],['Shots on Target (%)',a=>pct(a,'sot','shots')]],
+pass:[['Passes','passes'],['Pass Accuracy (%)',a=>avg(a,'pacc')],['Assists','a'],['Dribbles','drib']],
+def:[['Tackles','tackles'],['Interceptions','inter'],['Clearances','clear'],['Possession Won','won'],['Yellow Cards','yellow'],['Red Cards','red']],
+gk:[['Shots Faced','faced'],['Saves','saves'],['Save Percentage (%)',a=>pct(a,'saves','faced')],['Goals Conceded','conc'],['Penalty Saves','pen'],['Clean Sheets',a=>new Set(a.filter(s=>s.pos=='GK'&&s.m.ga==0).map(s=>s.m.id)).size]]};
 const val=(a,k)=>na(typeof k=='function'?k(a):sum(a,k));
 function view(){
 const ms=done().filter(m=>!mid||m.id==mid),all=ms.flatMap(m=>m.stats.map(s=>({...s,m})));
@@ -601,7 +601,7 @@ const pitch=heatBox(p.id,mid,a);
 return filters+`<div class="sq"><div class="p">${list}</div><div class="p"><div class="hd"><div><b style="font-size:24px">${esc(p.nick)}</b><br><small>${esc(p.pos)} · #${esc(p.num??'-')} · ${esc(p.ea)} · ลงเล่น ${a.length}</small></div><div class="rr" style="border-color:${col(r)}">${r==null?'N/A':(+r).toFixed(1)}</div></div>
 <p><button data-pc="${esc(p.id)}">ดูการ์ด</button>${admin?` <button data-e="players:${esc(p.id)}">แก้ไข</button> <button data-d="players:${esc(p.id)}">ลบ</button>`:''}</p>
 <div class="tabs">${[['sum','สรุป'],['shot','การยิง'],['pass','การจ่าย'],['def','เกมรับ'],['gk','ผู้รักษาประตู']].map(([k,l])=>`<button data-sqs="${k}" class="${sub==k?'on':''}">${l}</button>`).join('')}</div>
-${table(['สถิติ',esc(p.nick),'ทั้งทีม'],S[sub].map(([l,k])=>[l,val(a,k),val(all,k)]))}${sub=='gk'?gkBox(p.id,mid,a):''}${pitch}</div></div>`+(who=='gk'?`<div class="p"><h3>อันดับผู้รักษาประตู</h3>${table(['GK','ลงเล่น','เซฟ','% เซฟ','คลีนชีต','เสียประตู','เรตติ้ง'],[...rows].sort((x,y)=>(sum(y.a,'saves')??0)-(sum(x.a,'saves')??0)).map(x=>[esc(x.p.nick),x.a.length,val(x.a,'saves'),val(x.a,S.gk[2][1]),val(x.a,S.gk[5][1]),val(x.a,'conc'),na(avg(x.a,'rating'))]))}</div>`:'')}
+${table(['Stat',esc(p.nick),'Team'],S[sub].map(([l,k])=>[l,val(a,k),val(all,k)]))}${sub=='gk'?gkBox(p.id,mid,a):''}${pitch}</div></div>`+(who=='gk'?`<div class="p"><h3>อันดับผู้รักษาประตู</h3>${table(['GK','ลงเล่น','เซฟ','% เซฟ','คลีนชีต','เสียประตู','เรตติ้ง'],[...rows].sort((x,y)=>(sum(y.a,'saves')??0)-(sum(x.a,'saves')??0)).map(x=>[esc(x.p.nick),x.a.length,val(x.a,'saves'),val(x.a,S.gk[2][1]),val(x.a,S.gk[5][1]),val(x.a,'conc'),na(avg(x.a,'rating'))]))}</div>`:'')}
 const draw=()=>{if(tab!=1)return;$('view').innerHTML=view();document.querySelector('.sq [data-on="1"]')?.closest('tr').classList.add('on')};
 const r0=render;render=()=>{if(tab==2){tab=1;who='gk';form()}r0();document.querySelector('#tabs [data-tab="2"]')?.remove();draw()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sq],[data-sqs],[data-sqw]');if(!b)return;const x=b.dataset;
