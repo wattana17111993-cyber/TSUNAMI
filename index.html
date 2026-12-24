@@ -590,6 +590,7 @@ def:[['Tackles','tackles'],['Interceptions','inter'],['Clearances','clear'],['Po
 gk:[['Shots Faced','faced'],['Saves','saves'],['Save Percentage (%)',a=>pct(a,'saves','faced')],['Goals Conceded','conc'],['Penalty Saves','pen'],['Clean Sheets',a=>new Set(a.filter(s=>s.pos=='GK'&&s.m.ga==0).map(s=>s.m.id)).size]]};
 const val=(a,k)=>na(typeof k=='function'?k(a):sum(a,k));
 function view(){
+if(mid&&!done().some(m=>m.id==mid))mid='';
 const ms=done().filter(m=>!mid||m.id==mid),all=ms.flatMap(m=>m.stats.map(s=>({...s,m})));
 const rows=players.map(p=>({p,a:all.filter(s=>s.p==p.id)})).filter(x=>(x.a.length||(!mid&&teamAt(x.p,'9999')==team))&&(who=='all'||(who=='gk')==(x.p.pos=='GK'))).sort((a,b)=>ORDER.indexOf(a.p.pos)-ORDER.indexOf(b.p.pos));
 const c=rows.find(x=>x.p.id==id)||rows[0];
