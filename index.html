@@ -86,8 +86,9 @@ if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได�
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const squadOf=keep=>players.filter(p=>p.id==keep||p.moves.some(v=>v.team==team));
 const F=[['p'],['pos'],['start'],['rating','Rating'],['min','Minutes Played'],['g','Goals'],['a','Assists'],['shots','Shots'],['sacc','Shot Accuracy (%)'],['sot','Shots on Target'],['passes','Passes'],['pacc','Pass Accuracy (%)'],['drib','Dribbles'],['dsr','Dribble Success Rate (%)'],['tackles','Tackles'],['tsr','Tackle Success Rate (%)'],['off','Offsides'],['foul','Fouls Committed'],['won','Possession Won'],['lost','Possession Lost'],['dist','Distance Covered (km)'],['sprint','Distance Sprinted (km)'],['inter','Interceptions'],['clear','Clearances'],['yellow','Yellow Cards'],['red','Red Cards'],['faced','GK: Shots Faced'],['saves','GK: Saves'],['conc','GK: Goals Conceded'],['pen','GK: Penalty Saves']];
-const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',players.map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||players[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
+const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',squadOf(s.p).map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||squadOf()[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
 function form(){
 if(!admin||(tab!=1&&tab!=3)){$('form').innerHTML='';return}
 const o=(tab==1?players:matches).find(x=>x.id==edit)||{},today=new Date().toLocaleDateString('sv');
@@ -103,7 +104,7 @@ else if(x.e){edit=x.e.split(':')[1];form();$('form').scrollIntoView()}
 else if(x.d){if(b.textContent!='ยืนยันลบ'){b.textContent='ยืนยันลบ';return}const[k,id]=x.d.split(':');
 if(k=='players'&&matches.some(m=>m.stats.some(s=>s.p==id)))return say('ลบไม่ได้: ผู้เล่นมีประวัติลงสนาม');
 try{await db.doc(k+'/'+id).delete();say('ลบแล้ว')}catch{say('ลบไม่สำเร็จ')}}
-else if(b.id=='add'){players.length?$('rows').insertAdjacentHTML('beforeend',row()):say('เพิ่มผู้เล่นก่อน')}
+else if(b.id=='add'){squadOf().length?$('rows').insertAdjacentHTML('beforeend',row()):say('เพิ่มผู้เล่นก่อน')}
 else if('rm'in x)b.parentElement.remove();
 else if(b.id=='cancel')go();
 else if(b.id=='csv'){const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
@@ -249,7 +250,7 @@ const ap=id=>done().flatMap(m=>m.stats.filter(s=>s.p==id).map(s=>({...s,m})));
 const sel=(k,v,o)=>`<select data-x="${k}"><option value="">- เลือก -</option>${o.map(([i,t])=>`<option value="${esc(i)}" ${i==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const card=(t,h)=>`<div class="p" style="margin:12px 0"><h3>${t}</h3>${h}</div>`;
 const stats=id=>{const a=ap(id);return[['ลงเล่น',a.length],['ตัวจริง',a.filter(s=>s.start).length],['สำรอง',a.filter(s=>!s.start).length],...K.map(([k,l])=>[l,na(sum(a,k))]),['เรตติ้งเฉลี่ย',na(avg(a,'rating'))],['คลีนชีต (GK)',a.filter(s=>s.pos=='GK'&&s.m.ga==0).length]]};
-function compare(){const list=players.map(p=>[p.id,p.nick]),has=id=>players.some(p=>p.id==id),both=has(p1)&&has(p2);
+function compare(){const list=squadOf().map(p=>[p.id,p.nick]),has=id=>squadOf().some(p=>p.id==id),both=has(p1)&&has(p2);
 const face=id=>`<div style="text-align:center"><img src="${esc(ph[id]||CREST)}" alt="" style="width:120px;height:120px;object-fit:${ph[id]?'cover':'contain'};padding:${ph[id]?0:18}px;border-radius:12px;border:3px solid var(--l)"><br><b>${nick(id)}</b>${admin?`<br><label>อัปโหลดรูป<input type="file" accept="image/*" data-x="photo" data-id="${esc(id)}"></label>`:''}</div>`;
 return card('เปรียบเทียบผู้เล่น',sel('p1',p1,list)+' VS '+sel('p2',p2,list)+(both?`<div style="display:flex;justify-content:space-around;margin:12px 0">${face(p1)}${face(p2)}</div>`+table(['สถิติ',nick(p1),nick(p2)],stats(p1).map(([l,v],i)=>[l,v,stats(p2)[i][1]])):'<p>เลือกผู้เล่น 2 คน</p>'))}
 const results=()=>mine().filter(m=>[m.opp,m.code,m.date,m.comp,...m.stats.flatMap(s=>{const p=players.find(x=>x.id==s.p);return[p?.nick,p?.ea]})].join(' ').toLowerCase().includes(q.toLowerCase())).map(m=>`<button data-m="${esc(m.id)}">${esc(m.date)} vs ${esc(m.opp)}</button>`).join(' ')||'ไม่พบแมตช์';
@@ -417,7 +418,7 @@ const side=(list,X,al)=>list.forEach(([l,v],i)=>{const Y=260+i*170;x.fillStyle='
 side(left,30,'left');side(right,870,'right');
 [['ลงเล่น',ap.length],['ประตู',n('g')],['แอสซิสต์',n('a')],['เรตติ้ง',avg(ap,'rating')??'N/A']].forEach(([l,v],i)=>{const X=24+i*216;x.fillStyle='#111D38';x.fillRect(X,1155,204,150);x.strokeStyle='#CFFF00';x.lineWidth=3;x.strokeRect(X,1155,204,150);txt(l,X+102,1198,28);txt(v,X+102,1275,64,'#CFFF00','center',190)});
 txt('TSUNAMI DATA HUB',450,1338,22,'#43C7D9')}
-const view=()=>`<div class="p" style="margin:12px 0;text-align:center"><h3>การ์ดสถิติผู้เล่น</h3><select data-c="p" aria-label="ผู้เล่น"><option value="">- เลือกผู้เล่น -</option>${players.map(p=>`<option value="${esc(p.id)}" ${p.id==pid?'selected':''}>${esc(p.nick)}</option>`).join('')}</select>${players.some(p=>p.id==pid)?`<canvas id="card" width="900" height="1350" style="width:100%;max-width:520px;display:block;margin:12px auto;border-radius:12px"></canvas><button class="on" data-c="dl">ดาวน์โหลดรูป</button>${admin?`<p><label>รูปเต็มตัว (PNG พื้นหลังใสสวยที่สุด)<input type="file" accept="image/*" data-c="img"></label></p><label>รางวัล บรรทัดละ 1 รายการ เช่น แชมป์ลีก:2<textarea id="aw">${esc(data[pid]?.awards)}</textarea></label><button data-c="aw">บันทึกรางวัล</button>`:''}`:''}</div>`;
+const view=()=>`<div class="p" style="margin:12px 0;text-align:center"><h3>การ์ดสถิติผู้เล่น</h3><select data-c="p" aria-label="ผู้เล่น"><option value="">- เลือกผู้เล่น -</option>${squadOf().map(p=>`<option value="${esc(p.id)}" ${p.id==pid?'selected':''}>${esc(p.nick)}</option>`).join('')}</select>${squadOf().some(p=>p.id==pid)?`<canvas id="card" width="900" height="1350" style="width:100%;max-width:520px;display:block;margin:12px auto;border-radius:12px"></canvas><button class="on" data-c="dl">ดาวน์โหลดรูป</button>${admin?`<p><label>รูปเต็มตัว (PNG พื้นหลังใสสวยที่สุด)<input type="file" accept="image/*" data-c="img"></label></p><label>รางวัล บรรทัดละ 1 รายการ เช่น แชมป์ลีก:2<textarea id="aw">${esc(data[pid]?.awards)}</textarea></label><button data-c="aw">บันทึกรางวัล</button>`:''}`:''}</div>`;
 const draw=()=>{if(tab!=me)return;const t=$('aw')?.value;$('form').innerHTML='';$('view').innerHTML=view();if(t!=null&&$('aw')&&$('aw').dataset)$('aw').value=t;paint()};
 const r0=render;render=()=>{r0();draw()};
 const put=async o=>{try{await db.doc('cards/'+pid).set({...data[pid],...o});say('บันทึกแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจ Rules หรือใช้รูปที่เล็กลง')}};
