@@ -56,7 +56,8 @@ let db,dl,admin=false,team='t',tab=0,season='',players=[],matches=[],edit=null;
 const res=m=>m.gf>m.ga?'W':m.gf<m.ga?'L':'D';
 const sum=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0):null};
 const na=v=>v??'N/A',avg=(a,k)=>{const n=a.filter(x=>x[k]!=null).length;return n?(sum(a,k)/n).toFixed(2):null};
-const teamAt=(p,d)=>p.moves.filter(x=>x.from<=d).sort((a,b)=>a.from.localeCompare(b.from)).pop()?.team;
+const rawTeam=(p,d)=>p.moves.filter(x=>x.from<=d).sort((a,b)=>a.from.localeCompare(b.from)).pop()?.team;
+const teamAt=(p,d)=>{const t=rawTeam(p,d);return t=='b'?team:t};
 const mine=()=>matches.filter(m=>m.team==team&&(!season||m.season==season)).sort((a,b)=>b.date.localeCompare(a.date));
 const done=()=>mine().filter(m=>m.status=='completed');
 const table=(h,r)=>r.length?`<div class="x"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p>ยังไม่มีข้อมูล</p>';
@@ -86,14 +87,14 @@ if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได�
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-const squadOf=keep=>players.filter(p=>p.id==keep||p.moves.some(v=>v.team==team));
+const squadOf=keep=>players.filter(p=>p.id==keep||p.moves.some(v=>v.team==team||v.team=='b'));
 const F=[['p'],['pos'],['start'],['rating','Rating'],['min','Minutes Played'],['g','Goals'],['a','Assists'],['shots','Shots'],['sacc','Shot Accuracy (%)'],['sot','Shots on Target'],['passes','Passes'],['pacc','Pass Accuracy (%)'],['drib','Dribbles'],['dsr','Dribble Success Rate (%)'],['tackles','Tackles'],['tsr','Tackle Success Rate (%)'],['off','Offsides'],['foul','Fouls Committed'],['won','Possession Won'],['lost','Possession Lost'],['dist','Distance Covered (km)'],['sprint','Distance Sprinted (km)'],['inter','Interceptions'],['clear','Clearances'],['yellow','Yellow Cards'],['red','Red Cards'],['faced','GK: Shots Faced'],['saves','GK: Saves'],['conc','GK: Goals Conceded'],['pen','GK: Penalty Saves']];
 const row=(s={})=>`<div class="row">${sel('p','ผู้เล่น',squadOf(s.p).map(p=>[p.id,p.nick]),s.p)}${sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),s.pos||(players.find(p=>p.id==s.p)||squadOf()[0])?.pos)}${sel('start','ลงแบบ',[['1','ตัวจริง'],['','สำรอง']],s.start===false?'':'1')}${F.slice(3).map(([k,l])=>inp(k,l,s[k],'number')).join('')}<button type="button" data-rm>เอาออก</button></div>`;
 function form(){
 if(!admin||(tab!=1&&tab!=3)){$('form').innerHTML='';return}
 const o=(tab==1?players:matches).find(x=>x.id==edit)||{},today=new Date().toLocaleDateString('sv');
 $('form').innerHTML=`<h3>${edit?'แก้ไข':'เพิ่ม'}${tab==1?'ผู้เล่น':'แมตช์ของ '+T[team]}</h3><form>${tab==1?
-inp('nick','ชื่อเล่น',o.nick,'text','required')+inp('ea','EA ID / PSN',o.ea,'text','required')+inp('full','ชื่อจริง',o.full)+inp('num','เบอร์',o.num,'number')+sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),o.pos)+sel('team','ทีม',Object.entries(T),o.moves?teamAt(o,'9999'):team)+inp('from','เข้าทีม/ย้ายวันที่',o.moves?.at(-1).from||today,'date','required'):
+inp('nick','ชื่อเล่น',o.nick,'text','required')+inp('ea','EA ID / PSN',o.ea,'text','required')+inp('full','ชื่อจริง',o.full)+inp('num','เบอร์',o.num,'number')+sel('pos','ตำแหน่ง',POS.map(x=>[x,x]),o.pos)+sel('team','ทีม',[...Object.entries(T),['b','ทั้ง 2 ทีม']],o.moves?rawTeam(o,'9999'):team)+inp('from','เข้าทีม/ย้ายวันที่',o.moves?.at(-1).from||today,'date','required'):
 inp('date','วันที่',o.date||today,'date','required')+inp('code','รหัสแมตช์',o.code)+inp('season','ซีซัน',o.season||season,'text','required')+inp('opp','คู่แข่ง',o.opp,'text','required')+sel('comp','รายการ',['Friendly','League','Cup','Tournament','Other'].map(x=>[x,x]),o.comp)+sel('status','สถานะ',['completed','scheduled','cancelled'].map(x=>[x,x]),o.status)+inp('gf','สกอร์เรา',o.gf,'number')+inp('ga','สกอร์คู่แข่ง',o.ga,'number')+inp('notes','บันทึก (ทุกคนเห็น)',o.notes)+`<div id="rows" style="width:100%">${(o.stats||[]).map(row).join('')}</div><button type="button" id="add">+ เพิ่มผู้เล่นที่ลงสนาม</button>`}
 <button class="on">บันทึก</button><button type="button" id="cancel">ล้างฟอร์ม</button></form>`}
 const say=t=>$('msg').textContent=t;
@@ -113,8 +114,8 @@ document.addEventListener('change',e=>{if(e.target.name=='p'){const q=players.fi
 if(e.target.id=='season'){season=e.target.value;render()}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id=='auth')return login(e.target);const f=e.target,v=n=>f.querySelector(`[name=${n}]`).value.trim(),num=s=>s===''?null:+s,id=edit||crypto.randomUUID();let k,o;
 if(tab==1){k='players';const old=players.find(p=>p.id==id),moves=[...(old?.moves||[])],last=moves.at(-1),m={team:v('team'),from:v('from')};
-if(players.some(p=>p.id!=id&&p.ea.toLowerCase()==v('ea').toLowerCase()))return say('EA ID ซ้ำ');
-if(!last)moves.push(m);else if(last.team!=m.team){if(m.from<=last.from)return say('วันที่ย้ายต้องหลังวันเข้าทีมเดิม');moves.push(m)}else moves[moves.length-1]=m;
+if(players.some(p=>p.id!=id&&p.ea.toLowerCase()==v('ea').toLowerCase()))return say('EA ID ซ้ำ: ไม่ต้องเพิ่มใหม่ ให้แก้ไขผู้เล่นเดิม แล้วเลือก ทั้ง 2 ทีม');
+if(!last)moves.push(m);else if(last.team!=m.team){if(m.from>last.from)moves.push(m);else if(m.team=='b')moves[moves.length-1]=m;else return say('วันที่ย้ายต้องหลังวันเข้าทีมเดิม')}else moves[moves.length-1]=m;
 o={nick:v('nick'),ea:v('ea'),full:v('full'),num:num(v('num')),pos:v('pos'),moves}}
 else{k='matches';const stats=[...f.querySelectorAll('.row')].map(r=>Object.fromEntries(F.map(([n])=>{const s=r.querySelector(`[name=${n}]`).value;return[n,n=='p'||n=='pos'?s:n=='start'?!!s:num(s)]})));
 o={team,date:v('date'),code:v('code'),season:v('season'),opp:v('opp'),comp:v('comp'),status:v('status'),gf:num(v('gf')),ga:num(v('ga')),notes:v('notes'),stats};
@@ -127,7 +128,7 @@ if(stats.some(s=>s.shots!=null&&s.sot>s.shots))return say('ยิงตรงก
 if(stats.some(s=>s.sacc>100||s.pacc>100||s.dsr>100||s.tsr>100))return say('ค่าเปอร์เซ็นต์ต้องไม่เกิน 100');
 if(sum(stats,'g')>o.gf)return say('ประตูรายคนรวมเกินสกอร์ทีม');
 stats.forEach(s=>{if(s.pos!='GK')s.faced=s.saves=s.conc=s.pen=null})}
-if(k=='players'&&matches.some(m=>m.stats.some(s=>s.p==id)&&teamAt(o,m.date)!=m.team))return say('การแก้นี้ขัดกับประวัติแมตช์เดิม');
+if(k=='players'&&matches.some(m=>m.stats.some(s=>s.p==id)&&![m.team,'b'].includes(rawTeam(o,m.date))))return say('การแก้นี้ขัดกับประวัติแมตช์เดิม');
 try{await db.doc(k+'/'+id).set(o);say('บันทึกแล้ว');go()}catch{say('บันทึกไม่สำเร็จ ตรวจสิทธิ์แล้วลองใหม่')}});
 const box=$('auth');
 async function login(f){try{const a=firebase.auth();a.currentUser?await a.signOut():await a.signInWithEmailAndPassword(f.email.value,f.password.value)}catch{say('เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน')}}
