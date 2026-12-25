@@ -82,7 +82,7 @@ h=`<div class="duo"><div class="p"><h3>ผลงานรวม</h3><div class="
 <div class="p"><h3>ผลแข่งล่าสุด</h3>${d.slice(0,5).map(m=>`<div class="m ${res(m)}"><span>${esc(m.opp)}<br><small>${esc(m.date)}</small></span><b>${+m.gf} - ${+m.ga}</b></div>`).join('')||'<p>ยังไม่มีแมตช์ บันทึกนัดแรกเพื่อเริ่มประวัติศาสตร์ของทีม</p>'}</div></div>`+cards([summary(d)[0],...summary(d).slice(5),['ผู้เล่น',players.filter(p=>teamAt(p,'9999')==team).length]])+`<div class="duo">${top('g','ดาวซัลโว')}${top('a','จอมแอสซิสต์')}</div>`}
 if(tab==1)h=table(['ชื่อ','EA ID','ตำแหน่ง','ทีมปัจจุบัน','ลงเล่น','ตัวจริง','นาที','ประตู','แอสซิสต์','เรตติ้ง',''],stat.filter(x=>x.a.length||x.p.moves.some(v=>v.team==team)).map(({p,a})=>[esc(p.nick),esc(p.ea),esc(p.pos),T[teamAt(p,'9999')]||'',a.length,a.filter(s=>s.start).length,na(sum(a,'min')),na(sum(a,'g')),na(sum(a,'a')),na(avg(a,'rating')),acts('players',p.id)]));
 if(tab==2)h=table(['GK','ลงเล่น','เซฟ','% เซฟ','คลีนชีต','เสียเฉลี่ย','เรตติ้ง'],stat.map(x=>({p:x.p,a:x.a.filter(s=>s.pos=='GK')})).filter(x=>x.a.length||(x.p.pos=='GK'&&teamAt(x.p,'9999')==team)).sort((a,b)=>(sum(b.a,'saves')??0)-(sum(a.a,'saves')??0)).map(({p,a})=>{const f=a.filter(s=>s.faced!=null&&s.saves!=null),n=sum(f,'faced');return[esc(p.nick),a.length,na(sum(a,'saves')),n?(sum(f,'saves')*100/n).toFixed(1):'N/A',sum(a,'cs')??0,na(avg(a,'conc')),na(avg(a,'rating'))]}));
-if(tab==3)h=table(['วันที่','รหัส','คู่แข่ง','รายการ','ผล','สถานะ','บันทึก',''],mine().map(m=>[esc(m.date),esc(m.code),esc(m.opp),esc(m.comp),m.status=='completed'?`<b class="${res(m)}">${res(m)} ${+m.gf}-${+m.ga}</b>`:'–',esc(m.status),esc(m.notes),acts('matches',m.id)]));
+if(tab==3)h=table(['วันที่','รหัส','คู่แข่ง','รายการ','ผล','สถานะ','บันทึก',''],mine().map(m=>[esc(m.date),esc(m.code),`<button data-go="${esc(m.id)}">${esc(m.opp)}</button>`,esc(m.comp),m.status=='completed'?`<b class="${res(m)}">${res(m)} ${+m.gf}-${+m.ga}</b>`:'–',esc(m.status),esc(m.notes),acts('matches',m.id)]));
 if(tab==4)h=table(['คู่แข่ง','แข่ง','ช-ส-พ','ได้-เสีย','% ชนะ','5 นัดล่าสุด','พบล่าสุด'],[...new Set(d.map(m=>m.opp))].map(o=>{const a=d.filter(m=>m.opp==o),s=summary(a);return[esc(o),a.length,`${s[1][1]}-${s[2][1]}-${s[3][1]}`,`${s[5][1]}-${s[6][1]}`,s[4][1],a.slice(0,5).map(m=>`<b class="${res(m)}">${res(m)}</b>`).join(' '),esc(a[0].date)]}));
 $('view').innerHTML=h}
 const inp=(n,l,v,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='number'?'min="0" step="any"':''} ${x}></label>`;
@@ -257,7 +257,7 @@ return card('เปรียบเทียบผู้เล่น',sel('p1',p1
 const results=()=>mine().filter(m=>[m.opp,m.code,m.date,m.comp,...m.stats.flatMap(s=>{const p=players.find(x=>x.id==s.p);return[p?.nick,p?.ea]})].join(' ').toLowerCase().includes(q.toLowerCase())).map(m=>`<button data-m="${esc(m.id)}">${esc(m.date)} vs ${esc(m.opp)}</button>`).join(' ')||'ไม่พบแมตช์';
 function detail(){const m=mine().find(x=>x.id==mid);let h=card('ค้นหาแมตช์',`<input data-x="q" value="${esc(q)}" placeholder="คู่แข่ง รหัส วันที่ รายการ ชื่อ หรือ EA ID" style="width:100%"><div id="res">${results()}</div>`+(admin?'<p><button data-x="xlsx" class="on">ส่งออก Excel ของทีมนี้</button></p>':''));
 if(m){const mvp=[...m.stats].filter(s=>s.rating!=null).sort((a,b)=>b.rating-a.rating)[0];
-h+=`<div id="report">`+card(`${T[team]} ${esc(m.gf??'-')} - ${esc(m.ga??'-')} ${esc(m.opp)}`,`<p>${esc(m.date)} · ${esc(m.comp)} · ${esc(m.season)} · ${esc(m.status)}</p>${mvp?`<p class="D">★ MVP: ${nick(mvp.p)} (${esc(mvp.rating)})</p>`:''}`+table(['ผู้เล่น','ตำแหน่ง','ลงแบบ','เรตติ้ง',...K.map(k=>k[1])],m.stats.map(s=>[nick(s.p),esc(s.pos),s.start?'ตัวจริง':'สำรอง',na(s.rating),...K.map(([k])=>na(s[k]))]))+`<p>${esc(m.notes)}</p>`)+`</div><button data-x="print">พิมพ์รายงาน</button>`}return h}
+h+=`<div id="report">`+(window.factsHtml?factsHtml(m):'')+card(`${T[team]} ${esc(m.gf??'-')} - ${esc(m.ga??'-')} ${esc(m.opp)}`,`<p>${esc(m.date)} · ${esc(m.comp)} · ${esc(m.season)} · ${esc(m.status)}</p>${mvp?`<p class="D">★ MVP: ${nick(mvp.p)} (${esc(mvp.rating)})</p>`:''}`+table(['ผู้เล่น','ตำแหน่ง','ลงแบบ','เรตติ้ง',...K.map(k=>k[1])],m.stats.map(s=>[nick(s.p),esc(s.pos),s.start?'ตัวจริง':'สำรอง',na(s.rating),...K.map(([k])=>na(s[k]))]))+`<p>${esc(m.notes)}</p>`)+`</div><button data-x="print">พิมพ์รายงาน</button>`}return h}
 const draw=()=>{if(tab<base||tab>base+1)return;$('form').innerHTML='';$('view').innerHTML=[detail,compare][tab-base]()};
 const r0=render;render=()=>{const typing=document.activeElement?.dataset.x=='q';r0();draw();if(typing){const i=document.querySelector('[data-x=q]');i?.focus();i?.setSelectionRange(q.length,q.length)}};
 document.addEventListener('input',e=>{if(e.target.dataset.x=='q'){q=e.target.value;$('res').innerHTML=results()}});
@@ -755,7 +755,7 @@ const img=c.toDataURL('image/webp',.85);await db.doc('logos/'+key(name)).set({im
 const cards=()=>{if(tab!=4)return;const d=done(),list=[...new Set(d.map(m=>m.opp))];
 $('view').innerHTML=`<h3>คู่แข่งของ ${T[team]} (${list.length})</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${list.map(o=>{const a=d.filter(m=>m.opp==o),c=r=>a.filter(m=>res(m)==r).length,src=get(o);
 return`<div class="p" style="text-align:center">${src?`<img src="${esc(src)}" alt="" style="width:96px;height:96px;object-fit:contain">`:'<div style="font-size:64px;line-height:96px">🛡️</div>'}<h3 style="border:0;padding:0">${esc(o)}</h3><p>แข่ง ${a.length} · <b class="W">ชนะ ${c('W')}</b> · <b class="D">เสมอ ${c('D')}</b> · <b class="L">แพ้ ${c('L')}</b></p><p>ประตู ${sum(a,'gf')??0} - ${sum(a,'ga')??0}</p><p>${a.slice(0,5).map(m=>`<b class="${res(m)}">${res(m)}</b>`).join(' ')}</p><small>พบล่าสุด ${esc(a[0].date)}</small></div>`}).join('')||'<p>ยังไม่มีคู่แข่ง</p>'}</div>`};
-const r9=render;render=()=>{r9();cards()};
+window.oppLogo=n=>get(n);const r9=render;render=()=>{r9();cards()};
 if(db)db.collection('logos').onSnapshot(s=>{logos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelectorAll('#view .olg').forEach(x=>x.remove());deco();cards()},()=>{});
 })();
 </script>
@@ -801,7 +801,7 @@ const gf=lab('gf'),ga=lab('ga'),opp=lab('opp'),logo=f.querySelector('[data-logo]
 const sb=el('sb',el('',us,gf),el('',opp,logo,prev),el('',ga));
 const scan=el('scan');scan.innerHTML='<b>📷 กรอกอัตโนมัติจากภาพแคป</b><p>เลือกหน้า Player Performance ได้หลายภาพ (ภาษาอังกฤษ)</p><input type="file" accept="image/*" multiple data-scan aria-label="ภาพแคปจากเกม"><p data-scanmsg role="status"></p>';
 f.prepend(sb,el('sec',...['date','code','season','comp','status'].map(lab)),el('sec',lab('notes')));f.querySelectorAll('.row').forEach(fold)};
-window.ocr={match:n=>match(n),read:async file=>{await load();const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_pageseg_mode:'6'});const img=await createImageBitmap(file);
+window.ocr={lines:async file=>{await load();const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_pageseg_mode:'6'});const d=(await w.recognize(crop(await createImageBitmap(file),0,1))).data.lines.map(l=>l.text);await w.terminate();return d},match:n=>match(n),read:async file=>{await load();const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_pageseg_mode:'6'});const img=await createImageBitmap(file);
 const rows=(await w.recognize(crop(img,0,.4))).data.lines.map(l=>parseList(l.text.trim())).filter(Boolean),stats=(await w.recognize(crop(img,.62,1))).data.lines.map(l=>parseStat(l.text.trim())).filter(Boolean);await w.terminate();return{rows,stats}}};
 let lib;const load=()=>lib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{lib=null;no()};document.head.append(s)});
 const crop=(i,a,b)=>{const k=Math.max(1,Math.min(3,2800/i.width)),c=document.createElement('canvas');c.width=(b-a)*i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.filter='grayscale(1) invert(1)';x.drawImage(i,a*i.width,0,(b-a)*i.width,i.height,0,0,c.width,c.height);return c};
@@ -891,6 +891,57 @@ try{msg('กำลังอ่านภาพ ครั้งแรกใช้�
 msg(n?`กรอกแล้ว ${n} ช่อง ตรวจตัวเลขก่อนบันทึก`:'อ่านตัวเลขไม่ได้ ลองใช้ภาพแคปที่คมชัด')}catch{msg('อ่านภาพไม่สำเร็จ ต้องต่ออินเทอร์เน็ตและเปิดเว็บผ่าน Hosting')}e.target.value=''});
 d.addEventListener('click',e=>{if(e.target.matches('[data-pdone]')||e.target==d)d.close()});
 d.addEventListener('close',()=>row?.querySelector('[name=start]').dispatchEvent(new Event('change',{bubbles:true})));
+})();
+</script>
+<style id="mf-css">
+#form .mf{grid-column:1/-1;border:1px solid var(--c);border-radius:14px;padding:12px;text-align:center}.mf .r{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;align-items:center;margin:6px 0}.mf .r input{width:100%;text-align:center;font-weight:700}
+.fx{max-width:520px;margin:12px auto;padding:16px;border-radius:14px;background:#2b3a52;text-align:center}.fx .r{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:8px 0;border-top:1px solid #fff2;font-size:20px;font-weight:700}.fx .r span{font-size:14px;font-weight:400}.fx .r b:first-child,.fx .top>b:first-of-type{color:#22ff88}.fx .r b:last-child,.fx .top>b:last-of-type{color:#5ee7ff}
+.fx .top{display:grid;grid-template-columns:1fr 1fr 2fr 1fr 1fr;align-items:center;gap:4px}.fx .top>b{font-size:34px}.fx .top img{width:56px;height:56px;object-fit:contain}
+</style>
+<script id="mf-js">
+(()=>{
+const F=[['poss','Possession %'],['shots','Shots'],['passes','Passes Attempted'],['acc','Pass Accuracy %'],['tackles','Tackles']];
+window.factsHtml=m=>{const f=m.facts;if(!f)return'';const v=(k,i)=>f[k]?.[i]??'-',logo=window.oppLogo?.(m.opp);
+const team_=`<div><img src="${CREST}" alt=""><br>${T[team]}</div>`,opp=`<div>${logo?`<img src="${esc(logo)}" alt="">`:'<div style="font-size:40px">🛡️</div>'}${esc(m.opp)}</div>`;
+return`<div class="fx"><h3 style="border:0;padding:0">Match Facts</h3><div class="top">${team_}<b>${esc(v('poss',0))}</b><span>Possession %</span><b>${esc(v('poss',1))}</b>${opp}</div>
+<svg viewBox="0 0 200 50" aria-hidden="true" style="width:100%;margin:8px 0" fill="none" stroke="#fff6"><path d="M25 3H175L198 47H2ZM100 3V47M19 15H45L39 36H8M181 15H155L161 36H192"/><ellipse cx="100" cy="25" rx="16" ry="9"/></svg>
+${F.slice(1).map(([k,l])=>`<div class="r"><b>${esc(v(k,0))}</b><span>${l}</span><b>${esc(v(k,1))}</b></div>`).join('')}</div>`};
+const read=()=>{const o={};document.querySelectorAll('#form [data-mf]').forEach(i=>{if(i.value!==''){const[k,n]=i.dataset.mf.split(':');(o[k]??=['',''])[n]=+i.value}});return o};
+if(db){const d0=db.doc;db.doc=p=>{const r=d0(p);return p.startsWith('matches/')?{...r,set:o=>{const f=read();return r.set(Object.keys(f).length?{...o,facts:f}:o)}}:r}}
+const f0=form;form=()=>{f0();const f=document.querySelector('#form form');if(tab!=3||!f)return;const cur=matches.find(m=>m.id==edit)?.facts||{},box=document.createElement('div');box.className='mf';
+box.innerHTML=`<h3 style="border:0;padding:0">📊 Match Facts</h3><div class="r"><b>${T[team]}</b><span></span><b>คู่แข่ง</b></div>${F.map(([k,l])=>`<div class="r"><input type="number" min="0" data-mf="${k}:0" aria-label="${l} ทีมเรา" value="${esc(cur[k]?.[0])}"><span>${l}</span><input type="number" min="0" data-mf="${k}:1" aria-label="${l} คู่แข่ง" value="${esc(cur[k]?.[1])}"></div>`).join('')}
+<p>📷 อ่านจากภาพแคป · ทีมเราอยู่ฝั่ง <select data-mfside><option value="0">ซ้าย</option><option value="1">ขวา</option></select></p><input type="file" accept="image/*" data-mfscan aria-label="ภาพ Match Facts"><p role="status" data-mfmsg></p>`;
+f.insertBefore(box,f.querySelector('.lu'))};
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-mfscan]')||!e.target.files[0])return;const box=e.target.closest('.mf'),msg=t=>box.querySelector('[data-mfmsg]').textContent=t,us=+box.querySelector('[data-mfside]').value;
+try{msg('กำลังอ่านภาพ…');let n=0;for(const line of await ocr.lines(e.target.files[0])){const hit=parseFact(line);if(!hit)continue;[hit.l,hit.r].forEach((v,side)=>box.querySelector(`[data-mf="${hit.k}:${side==us?0:1}"]`).value=v);n++}
+msg(n?`อ่านได้ ${n} จาก 5 รายการ ตรวจตัวเลขก่อนบันทึก`:'อ่านไม่ได้ ลองใช้ภาพที่คมชัดกว่า')}catch{msg('อ่านภาพไม่สำเร็จ ต้องต่ออินเทอร์เน็ตและเปิดเว็บผ่าน Hosting')}e.target.value=''});
+})();
+function parseFact(t){const m=t.match(/(\d+)\D*?(possession|shots|passes attempted|pass accuracy|tackles)\D*?(\d+)/i);if(!m)return null;return{k:{possession:'poss',shots:'shots','passes attempted':'passes','pass accuracy':'acc',tackles:'tackles'}[m[2].toLowerCase()],l:+m[1],r:/possession/i.test(m[2])&&+m[1]<=100&&+m[1]+ +m[3]!=100?100-m[1]:+m[3]}}
+
+</script>
+<style id="md-css">
+[data-go]{background:none;border:0;padding:0;min-height:0;color:var(--l);font-weight:700;text-decoration:underline;cursor:pointer}
+.dlu{position:relative;max-width:460px;aspect-ratio:3/4;margin:12px auto;border-radius:14px;background:repeating-linear-gradient(#156b3a 0 10%,#12602f 10% 20%)}
+.dlu button{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;display:grid;justify-items:center;width:22%;cursor:pointer}
+.dlu em{position:absolute;right:-10px;bottom:-4px;font-style:normal;font-size:12px;background:var(--l);color:#0B1224;border-radius:8px;padding:0 5px}.dlu i{position:relative;width:60px;height:60px;border-radius:50%;border:2px solid var(--l);background:#0B1224;display:grid;place-items:center;font-style:normal;font-weight:700}.dlu span{font-size:12px;background:#000a;border-radius:4px;padding:0 4px}
+</style>
+<script id="md-js">
+(()=>{
+let mid='',ph={};const AT={GK:[50,90],CB:[50,72],LB:[14,66],RB:[86,66],CDM:[50,56],CM:[50,45],CAM:[50,32],LM:[14,42],RM:[86,42],LW:[18,17],RW:[82,17],ST:[50,10]};
+const nick=id=>esc(players.find(p=>p.id==id)?.nick||'-'),match=()=>matches.find(m=>m.id==mid);
+function add(){const rep=$('report'),m=match();if(!rep||!m||rep.querySelector('.md'))return;const g={};m.stats.filter(s=>s.start).forEach(s=>(g[s.pos]??=[]).push(s));
+const btn=(s,st='')=>`<button type="button" data-ms="${esc(s.p)}" ${st}><i style="background:#0B1224 url('${esc(ph[s.p]||CREST)}') center/${ph[s.p]?'cover':'65% no-repeat'}"><em>${esc(s.rating??s.pos)}</em></i><span>${nick(s.p)}</span></button>`;
+const box=document.createElement('div');box.className='md';box.innerHTML=`<p style="text-align:center">แตะผู้เล่นเพื่อดูข้อมูลที่กรอกไว้</p><div class="dlu">${Object.entries(g).map(([pos,l])=>l.map((s,i)=>{const[x,y]=AT[pos]||[50,50];return btn(s,`style="left:${l.length>1&&x==50?(i+.5)*76/l.length+12:x}%;top:${y}%"`)}).join('')).join('')}</div>
+<p style="text-align:center">สำรอง: ${m.stats.filter(s=>!s.start).map(s=>`<button type="button" data-ms="${esc(s.p)}">${nick(s.p)} ${esc(s.rating??'')}</button>`).join(' ')||'-'}</p>`;rep.prepend(box)}
+new MutationObserver(add).observe($('view'),{childList:true,subtree:true});
+if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelector('#report .md')?.remove();add()},()=>{});
+function show(id){const m=match(),s=m?.stats.find(x=>x.p==id);if(!s)return;const p=players.find(x=>x.id==id)||{nick:'-'},d=$('ped'),a=[{...s,m}];
+const labels=[['rating','Rating'],...[...new Set(Object.keys(s))].filter(k=>!['p','pos','start','rating'].includes(k)).map(k=>[k,({min:'Minutes Played',g:'Goals',a:'Assists',shots:'Shots',sacc:'Shot Accuracy (%)',sot:'Shots on Target',passes:'Passes',pacc:'Pass Accuracy (%)',drib:'Dribbles',dsr:'Dribble Success Rate (%)',tackles:'Tackles',tsr:'Tackle Success Rate (%)',off:'Offsides',foul:'Fouls Committed',won:'Possession Won',lost:'Possession Lost',dist:'Distance Covered (km)',sprint:'Distance Sprinted (km)',inter:'Interceptions',clear:'Clearances',yellow:'Yellow Cards',red:'Red Cards',faced:'Shots Faced',saves:'Saves',conc:'Goals Conceded',pen:'Penalty Saves'})[k]||k])];
+d.innerHTML=`<h2 style="margin:0">${esc(p.nick)}</h2><small>${esc(s.pos)} · ${s.start?'ตัวจริง':'สำรอง'} · vs ${esc(m.opp)} ${esc(m.date)}</small>${table(['Stat','Value'],labels.filter(([k])=>s[k]!=null).map(([k,l])=>[l,esc(s[k])]))}${s.pos=='GK'?gkBox(id,m.id,a):''}${heatBox(id,m.id,a)}<p><button type="button" class="on" data-pdone>ปิด</button></p>`;d.showModal();d.scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-go],[data-ms]');if(!b)return;
+if(b.dataset.m){mid=b.dataset.m;setTimeout(()=>{add();$('report')?.scrollIntoView({behavior:'smooth'})})}
+else if(b.dataset.go){const id=b.dataset.go;document.querySelector('#tabs [data-tab="11"]').click();document.querySelector(`#res [data-m="${CSS.escape(id)}"]`)?.click()}
+else show(b.dataset.ms)},true);
 })();
 </script>
 </body></html>
