@@ -737,20 +737,25 @@ render();
 <style>.olg{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-right:8px}.ob .olg{display:block;width:76px;height:76px;margin:0 auto 6px}</style>
 <script id="logo-js">
 (()=>{
-let logos={};const key=n=>String(n).trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_');
+let logos={};const norm=n=>String(n).trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_'),key=n=>team+'_'+norm(n),get=n=>logos[key(n)]||logos[norm(n)];
 const own=()=>{const el=document.querySelector('#view .ob .sc span:first-child');if(el&&!el.querySelector('.olg')){const i=new Image();i.className='olg';i.alt='';i.src=CREST;el.prepend(i)}};
 new MutationObserver(own).observe($('view'),{childList:true,subtree:true});own();
 const deco=()=>document.querySelectorAll('#view td,#view .ob .sc span:last-child,#view .m span').forEach(el=>{
-if(el.querySelector('.olg'))return;const name=el.matches('.m span')?el.firstChild?.textContent:el.textContent;if(!name?.trim())return;const src=logos[key(name)];
+if(el.querySelector('.olg'))return;const name=el.matches('.m span')?el.firstChild?.textContent:el.textContent;if(!name?.trim())return;const src=get(name);
 if(src){const i=new Image();i.className='olg';i.alt='';i.src=src;el.prepend(i)}});
 new MutationObserver(deco).observe($('view'),{childList:true,subtree:true});
-const f0=form;form=()=>{f0();const opp=document.querySelector('#form [name=opp]');if(tab!=3||!opp)return;const cur=logos[key(opp.value)];
+const f0=form;form=()=>{f0();const opp=document.querySelector('#form [name=opp]');if(tab!=3||!opp)return;const cur=get(opp.value);opp.setAttribute('list','myopps');
+opp.insertAdjacentHTML('afterend',`<datalist id="myopps">${[...new Set(matches.filter(m=>m.team==team).map(m=>m.opp))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`);
 opp.parentElement.insertAdjacentHTML('afterend',`<label>โลโก้คู่แข่ง<input type="file" accept="image/*" data-logo></label><img data-prev class="olg" alt="" style="width:56px;height:56px" ${cur?`src="${esc(cur)}"`:'hidden'}>`)};
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-logo]')||!e.target.files[0])return;const name=document.querySelector('#form [name=opp]').value;
 if(!name.trim()){e.target.value='';return say('กรอกชื่อคู่แข่งก่อน')}
 try{const i=await createImageBitmap(e.target.files[0]),r=Math.min(1,200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
 const img=c.toDataURL('image/webp',.85);await db.doc('logos/'+key(name)).set({img});const p=document.querySelector('[data-prev]');if(p){p.src=img;p.hidden=false}say('บันทึกโลโก้แล้ว')}catch{say('บันทึกโลโก้ไม่สำเร็จ ตรวจ Rules ชุดใหม่')}});
-if(db)db.collection('logos').onSnapshot(s=>{logos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelectorAll('#view .olg').forEach(x=>x.remove());deco()},()=>{});
+const cards=()=>{if(tab!=4)return;const d=done(),list=[...new Set(d.map(m=>m.opp))];
+$('view').innerHTML=`<h3>คู่แข่งของ ${T[team]} (${list.length})</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${list.map(o=>{const a=d.filter(m=>m.opp==o),c=r=>a.filter(m=>res(m)==r).length,src=get(o);
+return`<div class="p" style="text-align:center">${src?`<img src="${esc(src)}" alt="" style="width:96px;height:96px;object-fit:contain">`:'<div style="font-size:64px;line-height:96px">🛡️</div>'}<h3 style="border:0;padding:0">${esc(o)}</h3><p>แข่ง ${a.length} · <b class="W">ชนะ ${c('W')}</b> · <b class="D">เสมอ ${c('D')}</b> · <b class="L">แพ้ ${c('L')}</b></p><p>ประตู ${sum(a,'gf')??0} - ${sum(a,'ga')??0}</p><p>${a.slice(0,5).map(m=>`<b class="${res(m)}">${res(m)}</b>`).join(' ')}</p><small>พบล่าสุด ${esc(a[0].date)}</small></div>`}).join('')||'<p>ยังไม่มีคู่แข่ง</p>'}</div>`};
+const r9=render;render=()=>{r9();cards()};
+if(db)db.collection('logos').onSnapshot(s=>{logos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelectorAll('#view .olg').forEach(x=>x.remove());deco();cards()},()=>{});
 })();
 </script>
 <script id="pf-js">
@@ -765,4 +770,124 @@ db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id
 })();
 </script>
 <style id="toast">#msg{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;max-width:92vw;background:#0B1224;border:2px solid var(--l);border-radius:12px;padding:10px 18px;font-weight:700;box-shadow:0 8px 30px #000a}#msg:empty{display:none}</style>
+<style id="mform">
+#form .sb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:12px;align-items:center;text-align:center;padding:16px;border-radius:16px;border:1px solid var(--l);background:linear-gradient(115deg,var(--s2) 0 30%,var(--s) 30% 70%,var(--s2) 70%)}
+#form .sb>label>input{font-size:48px;font-weight:700;text-align:center;color:var(--l);height:80px}
+#form .sec{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#form .scan{grid-column:1/-1;border:2px dashed var(--l);border-radius:14px;padding:14px;text-align:center}
+#form .row details{grid-column:1/-1}#form .row details>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding-top:8px}
+</style>
+<script id="mform-js">
+(()=>{
+const LBL={goals:'g',assists:'a',shots:'shots','shot accuracy':'sacc',passes:'passes','pass accuracy':'pacc',dribbles:'drib','dribble success rate':'dsr',tackles:'tackles','tackle success rate':'tsr',offsides:'off','fouls committed':'foul','possession won':'won','possession lost':'lost','minutes played':'min','distance covered':'dist','distance sprinted':'sprint',interceptions:'inter',clearances:'clear',saves:'saves','shots faced':'faced','goals conceded':'conc'};
+const zero=t=>t.replace(/(^|\s)(\[0\]|\(0\)|[Oo©]{1,2})(?=\s|\||$)/g,'$10');
+function parseList(t){const m=zero(t).match(/^(.*?)\s+(\d[.,]\d|\d\d)\s+(\d)\s+(\d)[^0-9]*$/);if(!m)return null;
+const words=m[1].split(/\s+/);let pos='';const i=words.findIndex(w=>/^(GK|[LR]?CB|[LR]WB|LB|RB|[LR]?CDM|[LR]?CM|[LR]?CAM|LM|RM|LW|RW|[LR]?ST|[LR]S|CF)$/.test(w));
+if(i>=0){pos=words[i].replace(/^[LR](?=C|ST)/,'').replace(/^([LR]S|CF)$/,'ST').replace(/WB$/,'B');words.splice(0,i+1)}
+const name=words.filter(w=>/[A-Za-z0-9ก-๙]{2}/.test(w)&&!/^\[/.test(w)).join(' ');let r=+m[2].replace(',','.');if(r>10)r/=10;
+return name?{pos,name,rating:r,g:+m[3],a:+m[4]}:null}
+function parseStat(t){t=t.replace(/vs\.? team average/i,'').replace(/\([^)]*\)/g,'').trim();const low=t.toLowerCase(),l=Object.keys(LBL).sort((a,b)=>b.length-a.length).find(k=>low.startsWith(k));if(!l)return null;
+const n=zero(t.slice(l.length)).match(/\d+(\.\d+)?/g);return n?{k:LBL[l],v:+n[0],team:n[1]==null?null:+n[1]}:null}
+
+const MAIN=['p','pos','start','rating','g','a','min'];
+const fold=r=>{if(r.querySelector('details'))return;const d=document.createElement('details');d.innerHTML='<summary>สถิติละเอียด</summary><div></div>';
+[...r.querySelectorAll('label')].filter(l=>!MAIN.includes(l.querySelector('input,select').name)).forEach(l=>d.lastChild.append(l));r.insertBefore(d,r.querySelector('[data-rm]'))};
+new MutationObserver(()=>document.querySelectorAll('#form .row').forEach(fold)).observe($('form'),{childList:true,subtree:true});
+const f0=form;form=()=>{f0();const f=document.querySelector('#form form');if(tab!=3||!f)return;
+const lab=n=>f.querySelector(`[name=${n}]`)?.closest('label'),el=(c,...k)=>{const d=document.createElement('div');d.className=c;d.append(...k.filter(Boolean));return d};
+const us=el('');us.innerHTML=`<img src="${CREST}" alt="" style="width:56px"><br><b>${T[team]}</b>`;
+const gf=lab('gf'),ga=lab('ga'),opp=lab('opp'),logo=f.querySelector('[data-logo]')?.closest('label'),prev=f.querySelector('[data-prev]');
+const sb=el('sb',el('',us,gf),el('',opp,logo,prev),el('',ga));
+const scan=el('scan');scan.innerHTML='<b>📷 กรอกอัตโนมัติจากภาพแคป</b><p>เลือกหน้า Player Performance ได้หลายภาพ (ภาษาอังกฤษ)</p><input type="file" accept="image/*" multiple data-scan aria-label="ภาพแคปจากเกม"><p data-scanmsg role="status"></p>';
+f.prepend(sb,el('sec',...['date','code','season','comp','status'].map(lab)),el('sec',lab('notes')));f.querySelectorAll('.row').forEach(fold)};
+window.ocr={match:n=>match(n),read:async file=>{await load();const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_pageseg_mode:'6'});const img=await createImageBitmap(file);
+const rows=(await w.recognize(crop(img,0,.4))).data.lines.map(l=>parseList(l.text.trim())).filter(Boolean),stats=(await w.recognize(crop(img,.62,1))).data.lines.map(l=>parseStat(l.text.trim())).filter(Boolean);await w.terminate();return{rows,stats}}};
+let lib;const load=()=>lib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{lib=null;no()};document.head.append(s)});
+const crop=(i,a,b)=>{const k=Math.max(1,Math.min(3,2800/i.width)),c=document.createElement('canvas');c.width=(b-a)*i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.filter='grayscale(1) invert(1)';x.drawImage(i,a*i.width,0,(b-a)*i.width,i.height,0,0,c.width,c.height);return c};
+const bare=s=>String(s||'').toLowerCase().replace(/[^a-z0-9ก-๙]/g,'');
+const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=c}return p[b.length]};
+const match=n=>{const q=bare(n);let best,bd=.3;squadOf().forEach(p=>[p.ea,p.nick].map(bare).filter(Boolean).forEach(v=>{const d=dist(q,v)/Math.max(q.length,v.length);if(d<=bd){bd=d;best=p}}));return best};
+// the highlighted list row is lighter than the others (darker after inversion)
+const shade=(c,b)=>{const d=c.getContext('2d').getImageData(0,b.y0,c.width,Math.max(1,b.y1-b.y0)).data;let s=0;for(let i=0;i<d.length;i+=16)s+=d[i];return s/(d.length/16)};
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-scan]'))return;const files=[...e.target.files];if(!files.length)return;
+const msg=t=>{const m=document.querySelector('[data-scanmsg]');if(m)m.textContent=t},f=e.target.closest('form');
+if(!squadOf().length)return msg('เพิ่มผู้เล่นของทีมนี้ก่อน');
+try{msg('กำลังเตรียมตัวอ่านภาพ ครั้งแรกใช้เวลาสักครู่…');await load();const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_pageseg_mode:'6'});
+const found=new Set(),miss=new Set(),notes=[];
+for(const[n,file]of files.entries()){msg(`กำลังอ่านภาพ ${n+1}/${files.length}…`);const img=await createImageBitmap(file),L=crop(img,0,.4),R=crop(img,.62,1);
+const rows=(await w.recognize(L)).data.lines.map(l=>({...parseList(l.text.trim()),sh:shade(L,l.bbox)})).filter(x=>x.name);
+const stats=(await w.recognize(R)).data.lines.map(l=>parseStat(l.text.trim())).filter(Boolean);
+const put=(pl,vals)=>{let r=[...f.querySelectorAll('.row')].find(r=>r.querySelector('[name=p]').value==pl.id);
+if(!r){f.querySelector('#add').click();r=[...f.querySelectorAll('.row')].at(-1);r.querySelector('[name=p]').value=pl.id;r.querySelector('[name=pos]').value=pl.pos}
+Object.entries(vals).forEach(([k,v])=>{const i=r.querySelector(`[name=${k}]`);if(i&&v!==''&&v!=null)i.value=v})};
+rows.forEach(x=>{const p=match(x.name);if(!p)return miss.add(x.name);found.add(p.id);put(p,{pos:x.pos,rating:x.rating,g:x.g,a:x.a})});
+if(stats.length){const sorted=[...rows].sort((a,b)=>a.sh-b.sh),sel=sorted.length>2&&sorted[sorted.length>>1].sh-sorted[0].sh>8?match(sorted[0].name):null;
+if(sel){put(sel,Object.fromEntries(stats.map(s=>[s.k,s.v])));notes.push(`สถิติละเอียดของ ${sel.nick}`)}else notes.push(`ภาพที่ ${n+1}: บอกไม่ได้ว่าสถิติด้านขวาเป็นของใคร`);
+const goals=stats.find(s=>s.k=='g')?.team,gf=f.querySelector('[name=gf]');if(goals!=null&&gf.value=='')gf.value=goals}}
+await w.terminate();msg(`กรอกแล้ว ${found.size} คน · ${notes.join(' · ')}${miss.size?' · ไม่พบชื่อ: '+[...miss].join(', ')+' (ตั้ง EA ID ให้ตรงชื่อในเกม)':''} · ตรวจตัวเลขก่อนบันทึก`)}
+catch{msg('อ่านภาพไม่สำเร็จ ต้องต่ออินเทอร์เน็ตและเปิดเว็บผ่าน Hosting')}e.target.value=''});
+})();
+</script>
+<style id="lineup">
+#form .lu{grid-column:1/-1;text-align:center}.lu .pt{position:relative;width:100%;max-width:480px;aspect-ratio:3/4;margin:8px auto;border-radius:14px;border:2px solid #fff6;background:repeating-linear-gradient(#156b3a 0 10%,#12602f 10% 20%)}
+.lu .pt::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #fff5}
+.lu .sl{position:absolute;transform:translate(-50%,-50%);width:19%;min-height:0;padding:0;background:none;border:0;display:grid;justify-items:center;touch-action:none}
+.lu .sl i,.lu .ch i{width:46px;height:46px;border-radius:50%;background:#0B1224 center/cover;border:2px dashed #fff9;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.lu .sl.f i,.lu .ch i{border:2px solid var(--l)}.lu .sl span,.lu .ch span{font-size:11px;background:#000a;border-radius:4px;padding:0 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu .bn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;min-height:80px;border:2px dashed var(--c);border-radius:12px}
+.lu .ch{display:grid;justify-items:center;width:72px;padding:4px;background:none;touch-action:none;cursor:grab}.lu .sel{outline:3px solid var(--l);border-radius:10px}
+.ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:3px solid var(--l);background:#0B1224 center/cover}
+</style>
+<script id="lineup-js">
+(()=>{
+const FM={'4-2-3-1':'GK/LB CB CB RB/CDM CDM/LM CAM RM/ST','4-3-3':'GK/LB CB CB RB/CM CDM CM/LW ST RW','4-4-2':'GK/LB CB CB RB/LM CM CM RM/ST ST','4-1-2-1-2':'GK/LB CB CB RB/CDM/CM CM/CAM/ST ST','3-5-2':'GK/CB CB CB/LM CDM CAM CDM RM/ST ST','3-4-3':'GK/CB CB CB/LM CM CM RM/LW ST RW','5-3-2':'GK/LB CB CB CB RB/CM CM CM/ST ST'};
+let fm='4-2-3-1',sel='',ph={},drag=null,ghost=null,moved=false;
+const slots=()=>FM[fm].split('/').flatMap((l,i,a)=>l.split(' ').map((pos,j,r)=>({pos,x:9+(j+.5)*82/r.length,y:91-i*82/(a.length-1)})));
+const form_=()=>document.querySelector('#form form'),rows=()=>[...document.querySelectorAll('#form .row')];
+const get=(r,n)=>r.querySelector(`[name=${n}]`),rowOf=id=>rows().find(r=>get(r,'p').value==id);
+const pic=id=>`style="background-image:url('${esc(ph[id]||CREST)}')"`;
+function assign(){const s=slots(),used=[],st=rows().filter(r=>get(r,'start').value);
+st.forEach(r=>{const i=+r.dataset.slot;if(r.dataset.slot!=null&&s[i]&&!used[i])used[i]=r;else delete r.dataset.slot});
+[true,false].forEach(same=>st.filter(r=>r.dataset.slot==null).forEach(r=>{const i=s.findIndex((q,i)=>!used[i]&&(!same||q.pos==get(r,'pos').value));if(i>=0){used[i]=r;r.dataset.slot=i}}));return used}
+function draw(){const box=document.querySelector('.lu');if(!box)return;const used=assign(),name=id=>esc(players.find(p=>p.id==id)?.nick||'?'),inGame=new Set(rows().map(r=>get(r,'p').value));
+box.innerHTML=`<h3>จัด 11 ตัวจริง (${used.filter(Boolean).length}/11)</h3><select data-fm aria-label="แผนการเล่น">${Object.keys(FM).map(k=>`<option ${k==fm?'selected':''}>${k}</option>`).join('')}</select><p><small>ลากตัวผู้เล่นขึ้นไปใส่ตำแหน่ง หรือแตะผู้เล่นแล้วแตะตำแหน่ง · แตะตัวบนสนามเพื่อดูรายละเอียด · ลากลงมาเพื่อเอาออก</small></p><div class="pt">${slots().map((q,i)=>{const id=used[i]&&get(used[i],'p').value;return`<button type="button" class="sl ${id?'f':''} ${id&&id==sel?'sel':''}" data-sl="${i}" ${id?`data-id="${esc(id)}"`:''} style="left:${q.x}%;top:${q.y}%"><i ${id?pic(id):''}>${id?'':q.pos}</i><span>${id?name(id)+(get(used[i],'rating').value?' '+esc(get(used[i],'rating').value):''):'ว่าง'}</span></button>`}).join('')}</div><p>ผู้เล่นที่ยังไม่ได้ลง</p><div class="bn">${squadOf().filter(p=>!inGame.has(p.id)).map(p=>`<button type="button" class="ch ${sel==p.id?'sel':''}" data-id="${esc(p.id)}"><i ${pic(p.id)}></i><span>${esc(p.nick)}</span><small>${esc(p.pos)}</small></button>`).join('')||'<small>ไม่มี</small>'}</div>`}
+function place(id,i){const used=assign(),there=used[i],mine=rowOf(id),q=slots()[i];if(there&&there==mine)return;
+if(there){if(mine&&mine.dataset.slot!=null){there.dataset.slot=mine.dataset.slot;get(there,'pos').value=slots()[mine.dataset.slot].pos}else there.remove()}
+let r=mine;if(!r){form_().querySelector('#add').click();r=rows().at(-1);get(r,'p').value=id}
+r.dataset.slot=i;get(r,'pos').value=q.pos;get(r,'start').value='1';draw()}
+const off=id=>{rowOf(id)?.remove();draw()};
+const f0=form;form=()=>{f0();sel='';const f=form_();if(tab!=3||!f)return;const box=document.createElement('div');box.className='lu';const list=f.querySelector('#rows');f.insertBefore(box,list);
+new MutationObserver(draw).observe(list,{childList:true});draw()};
+document.addEventListener('change',e=>{if(e.target.matches('[data-fm]')){fm=e.target.value;rows().forEach(r=>delete r.dataset.slot);const used=assign();used.forEach((r,i)=>{if(r)get(r,'pos').value=slots()[i].pos});draw()}else if(e.target.closest('#form .row')&&['p','start','pos'].includes(e.target.name))draw()});
+document.addEventListener('click',e=>{const b=e.target.closest('.lu [data-sl],.lu .ch,.lu .bn');if(!b)return;if(moved){moved=false;return}
+if(b.dataset.sl!=null){if(sel){const id=sel;sel='';place(id,+b.dataset.sl)}else if(b.dataset.id)openRow(rowOf(b.dataset.id))}
+else if(b.classList.contains('ch')){sel=sel==b.dataset.id?'':b.dataset.id;draw()}else if(sel){const id=sel;sel='';off(id)}});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.lu [data-id]');moved=false;if(b)drag={id:b.dataset.id,x:e.clientX,y:e.clientY}});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(!ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;ghost=document.createElement('div');ghost.className='ghost';ghost.style.backgroundImage=`url('${ph[drag.id]||CREST}')`;document.body.append(ghost)}ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'});
+const end=e=>{if(drag&&ghost){ghost.remove();moved=true;sel='';const t=e.type=='pointerup'&&document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest('.lu [data-sl]');if(s)place(drag.id,+s.dataset.sl);else if(t&&t.closest('.lu .bn'))off(drag.id);else draw();setTimeout(()=>moved=false,50)}drag=ghost=null};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));draw()},()=>{});
+})();
+</script>
+<style id="ped-css">
+#ped{width:min(620px,94vw);max-height:90vh;background:var(--s);color:var(--t);border:2px solid var(--l);border-radius:18px;padding:14px;text-align:center}#ped::backdrop{background:#000b}
+#ped .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;text-align:left}#ped .gr input,#ped .gr select{width:100%}
+#ped .scan{border:2px dashed var(--l);border-radius:12px;padding:10px;margin:10px 0}
+</style>
+<dialog id="ped" aria-label="รายละเอียดผู้เล่น"></dialog>
+<script id="ped-js">
+(()=>{
+const d=$('ped');let row=null;
+window.openRow=r=>{if(!r)return;row=r;const p=players.find(x=>x.id==r.querySelector('[name=p]').value);if(!p)return;
+d.innerHTML=`<h2 style="margin:0">${esc(p.nick)}</h2><small>${esc(p.ea)} · ${esc(p.pos)}</small><div class="scan"><b>📷 กรอกอัตโนมัติจากภาพแคปของคนนี้</b><br><input type="file" accept="image/*" multiple data-one aria-label="ภาพแคปของผู้เล่น"><p role="status" data-onemsg>ใช้หน้า Player Performance ที่เลือกผู้เล่นคนนี้อยู่</p></div><div class="gr">${[...r.querySelectorAll('input,select')].filter(i=>i.name!='p').map(i=>{const l=i.closest('label').firstChild.textContent,a=`data-m="${i.name}"`;return`<label>${esc(l)}${i.tagName=='SELECT'?`<select ${a}>${[...i.options].map(o=>`<option value="${esc(o.value)}" ${o.selected?'selected':''}>${esc(o.text)}</option>`).join('')}</select>`:`<input ${a} type="number" step="any" min="0" value="${esc(i.value)}">`}</label>`}).join('')}</div><p><button type="button" class="on" data-pdone>เสร็จ</button></p><small>กด “บันทึก” ในฟอร์มแมตช์อีกครั้งเพื่อเก็บข้อมูล</small>`;d.showModal();d.scrollTop=0};
+const set=(k,v)=>{const i=row.querySelector(`[name=${k}]`),m=d.querySelector(`[data-m="${k}"]`);if(i&&v!=null&&v!==''){i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));if(m)m.value=v}};
+d.addEventListener('input',e=>{const k=e.target.dataset.m;if(k)row.querySelector(`[name=${k}]`).value=e.target.value});
+d.addEventListener('change',async e=>{const k=e.target.dataset.m;if(k){row.querySelector(`[name=${k}]`).dispatchEvent(new Event('change',{bubbles:true}));return}
+if(!e.target.matches('[data-one]'))return;const files=[...e.target.files],msg=t=>d.querySelector('[data-onemsg]').textContent=t,id=row.querySelector('[name=p]').value;
+try{msg('กำลังอ่านภาพ ครั้งแรกใช้เวลาสักครู่…');let n=0;for(const f of files){const r=await ocr.read(f);const mine=r.rows.find(x=>ocr.match(x.name)?.id==id);if(mine){set('rating',mine.rating);set('g',mine.g);set('a',mine.a)}r.stats.forEach(s=>set(s.k,s.v));n+=r.stats.length+(mine?3:0)}
+msg(n?`กรอกแล้ว ${n} ช่อง ตรวจตัวเลขก่อนบันทึก`:'อ่านตัวเลขไม่ได้ ลองใช้ภาพแคปที่คมชัด')}catch{msg('อ่านภาพไม่สำเร็จ ต้องต่ออินเทอร์เน็ตและเปิดเว็บผ่าน Hosting')}e.target.value=''});
+d.addEventListener('click',e=>{if(e.target.matches('[data-pdone]')||e.target==d)d.close()});
+d.addEventListener('close',()=>row?.querySelector('[name=start]').dispatchEvent(new Event('change',{bubbles:true})));
+})();
+</script>
 </body></html>
