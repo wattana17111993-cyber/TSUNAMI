@@ -931,7 +931,7 @@ let mid='',ph={};const AT={GK:[50,90],CB:[50,72],LB:[14,66],RB:[86,66],CDM:[50,5
 const nick=id=>esc(players.find(p=>p.id==id)?.nick||'-'),match=()=>matches.find(m=>m.id==mid);
 function add(){const rep=$('report'),m=match();if(!rep||!m||rep.querySelector('.md'))return;const g={};m.stats.filter(s=>s.start).forEach(s=>(g[s.pos]??=[]).push(s));
 const btn=(s,st='')=>`<button type="button" data-ms="${esc(s.p)}" ${st}><i style="background:#0B1224 url('${esc(ph[s.p]||CREST)}') center/${ph[s.p]?'cover':'65% no-repeat'}"><em>${esc(s.rating??s.pos)}</em></i><span>${nick(s.p)}</span></button>`;
-const box=document.createElement('div');box.className='md';box.innerHTML=`<p style="text-align:center">แตะผู้เล่นเพื่อดูข้อมูลที่กรอกไว้</p><div class="dlu">${Object.entries(g).map(([pos,l])=>l.map((s,i)=>{const[x,y]=AT[pos]||[50,50];return btn(s,`style="left:${l.length>1&&x==50?(i+.5)*76/l.length+12:x}%;top:${y}%"`)}).join('')).join('')}</div>
+const box=document.createElement('div');box.className='md';const v=window.ytId?.(m.video);box.innerHTML=(v?`<iframe src="https://www.youtube.com/embed/${v}" title="วิดีโอแมตช์" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px"></iframe><p style="text-align:center"><a href="https://youtu.be/${v}" target="_blank" rel="noopener" style="color:var(--c)">เปิดใน YouTube</a></p>`:'')+`<p style="text-align:center">แตะผู้เล่นเพื่อดูข้อมูลที่กรอกไว้</p><div class="dlu">${Object.entries(g).map(([pos,l])=>l.map((s,i)=>{const[x,y]=AT[pos]||[50,50];return btn(s,`style="left:${l.length>1&&x==50?(i+.5)*76/l.length+12:x}%;top:${y}%"`)}).join('')).join('')}</div>
 <p style="text-align:center">สำรอง: ${m.stats.filter(s=>!s.start).map(s=>`<button type="button" data-ms="${esc(s.p)}">${nick(s.p)} ${esc(s.rating??'')}</button>`).join(' ')||'-'}</p>`;rep.prepend(box)}
 new MutationObserver(add).observe($('view'),{childList:true,subtree:true});
 if(db)db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));document.querySelector('#report .md')?.remove();add()},()=>{});
@@ -942,6 +942,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-g
 if(b.dataset.m){mid=b.dataset.m;setTimeout(()=>{add();$('report')?.scrollIntoView({behavior:'smooth'})})}
 else if(b.dataset.go){const id=b.dataset.go;document.querySelector('#tabs [data-tab="11"]').click();document.querySelector(`#res [data-m="${CSS.escape(id)}"]`)?.click()}
 else show(b.dataset.ms)},true);
+})();
+</script>
+<script id="yt-js">
+(()=>{
+window.ytId=u=>String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|live|shorts)\/)([\w-]{11})/)?.[1];
+if(db){const d0=db.doc;db.doc=p=>{const r=d0(p);return p.startsWith('matches/')?{...r,set:o=>{const v=document.querySelector('#form [data-yt]')?.value.trim();return r.set(ytId(v)?{...o,video:v}:o)}}:r}}
+const f0=form;form=()=>{f0();const f=document.querySelector('#form form'),btn=f?.querySelector(':scope>button.on');if(tab!=3||!btn)return;
+btn.insertAdjacentHTML('beforebegin',`<label style="grid-column:1/-1">🎬 ลิงก์วิดีโอ YouTube<input type="url" data-yt placeholder="https://youtu.be/..." value="${esc(matches.find(m=>m.id==edit)?.video)}"></label>`)};
+document.addEventListener('input',e=>{if(e.target.matches('[data-yt]'))e.target.setCustomValidity(!e.target.value||ytId(e.target.value)?'':'ลิงก์ YouTube ไม่ถูกต้อง')});
 })();
 </script>
 </body></html>
