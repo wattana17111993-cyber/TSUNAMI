@@ -904,7 +904,7 @@ const F=[['poss','Possession %'],['shots','Shots'],['passes','Passes Attempted']
 window.factsHtml=m=>{const f=m.facts;if(!f)return'';const v=(k,i)=>f[k]?.[i]??'-',logo=window.oppLogo?.(m.opp);
 const team_=`<div><img src="${CREST}" alt=""><br>${T[team]}</div>`,opp=`<div>${logo?`<img src="${esc(logo)}" alt="">`:'<div style="font-size:40px">🛡️</div>'}${esc(m.opp)}</div>`;
 return`<div class="fx"><h3 style="border:0;padding:0">Match Facts</h3><div class="top">${team_}<b>${esc(v('poss',0))}</b><span>Possession %</span><b>${esc(v('poss',1))}</b>${opp}</div>
-<svg viewBox="0 0 200 50" aria-hidden="true" style="width:100%;margin:8px 0" fill="none" stroke="#fff6"><path d="M25 3H175L198 47H2ZM100 3V47M19 15H45L39 36H8M181 15H155L161 36H192"/><ellipse cx="100" cy="25" rx="16" ry="9"/></svg>
+<svg viewBox="0 0 200 50" aria-hidden="true" style="width:100%;margin:8px 0" fill="none" stroke="#fff6">${(()=>{const a=+f.poss?.[0],b=+f.poss?.[1];if(!(a+b>0))return'';const k=a/(a+b),t=25+150*k,u=2+196*k;return`<path d="M25 3H${t}L${u} 47H2Z" fill="#22ff88" fill-opacity=".45" stroke="none"/><path d="M${t} 3H175L198 47H${u}Z" fill="#5ee7ff" fill-opacity=".45" stroke="none"/>`})()}<path d="M25 3H175L198 47H2ZM100 3V47M19 15H45L39 36H8M181 15H155L161 36H192"/><ellipse cx="100" cy="25" rx="16" ry="9"/></svg>
 ${F.slice(1).map(([k,l])=>`<div class="r"><b>${esc(v(k,0))}</b><span>${l}</span><b>${esc(v(k,1))}</b></div>`).join('')}</div>`};
 const read=()=>{const o={};document.querySelectorAll('#form [data-mf]').forEach(i=>{if(i.value!==''){const[k,n]=i.dataset.mf.split(':');(o[k]??=['',''])[n]=+i.value}});return o};
 if(db){const d0=db.doc;db.doc=p=>{const r=d0(p);return p.startsWith('matches/')?{...r,set:o=>{const f=read();return r.set(Object.keys(f).length?{...o,facts:f}:o)}}:r}}
@@ -953,4 +953,5 @@ btn.insertAdjacentHTML('beforebegin',`<label style="grid-column:1/-1">🎬 ล�
 document.addEventListener('input',e=>{if(e.target.matches('[data-yt]'))e.target.setCustomValidity(!e.target.value||ytId(e.target.value)?'':'ลิงก์ YouTube ไม่ถูกต้อง')});
 })();
 </script>
+<style id="pitchlines">.dlu,.lu .pt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none' fill='none' stroke='white' stroke-opacity='.65' stroke-width='2'%3E%3Cpath d='M10 10H290V390H10zM10 200H290M70 10V75H230V10M70 390V325H230V390M115 10V35H185V10M115 390V365H185V390M120 75Q150 100 180 75M120 325Q150 300 180 325M10 18A8 8 0 0 0 18 10M282 10A8 8 0 0 0 290 18M10 382A8 8 0 0 1 18 390M282 390A8 8 0 0 1 290 382'/%3E%3Ccircle cx='150' cy='200' r='42'/%3E%3Ccircle cx='150' cy='200' r='2' fill='white'/%3E%3C/svg%3E") center/100% 100% no-repeat,repeating-linear-gradient(#156b3a 0 10%,#12602f 10% 20%)!important}.lu .pt::before{display:none}</style>
 </body></html>
