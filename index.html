@@ -436,6 +436,51 @@ if(c=='dl'){const a=document.createElement('a');a.href=$('card').toDataURL('imag
 if(db)db.collection('cards').onSnapshot(s=>{data=Object.fromEntries(s.docs.map(d=>[d.id,{...d.data()}]));data=Object.fromEntries(Object.entries(data).map(([k,v])=>{delete v.id;return[k,v]}));draw()},()=>{});
 })();
 </script>
+<script>
+(()=>{
+const me=TABS.length;TABS.push('จำลองการแข่ง');
+const AT={GK:[4,50],CB:[18,50],LB:[22,14],RB:[22,86],CDM:[33,50],CM:[45,50],CAM:[58,50],LM:[46,12],RM:[46,88],LW:[68,16],RW:[68,84],ST:[72,50]};
+let root,S=null,raf=0;const R=Math.random,pick=a=>a[Math.floor(R()*a.length)];
+function lineup(){const m=done().find(m=>m.stats.filter(s=>s.start).length>=7);
+let l=m?m.stats.filter(s=>s.start).map(s=>({id:s.p,pos:s.pos})):squadOf().sort((a,b)=>(b.pos=='GK')-(a.pos=='GK')).map(p=>({id:p.id,pos:p.pos}));return l.slice(0,11)}
+function setup(opp,str){const g={},us=lineup().map(x=>{const p=players.find(p=>p.id==x.id),r=done().flatMap(m=>m.stats.filter(s=>s.p==x.id&&s.rating!=null).map(s=>+s.rating));return{name:p?.nick||'?',num:p?.num||'',pos:x.pos,r:r.length?r.reduce((a,b)=>a+b)/r.length:6.5,side:0}});
+const them=['GK','LB','CB','CB','RB','CM','CDM','CM','LW','ST','RW'].map((pos,i)=>({name:`${opp} #${i+1}`,num:i+1,pos,r:str,side:1}));
+[us,them].forEach(t=>{const c={},n={};t.forEach(p=>n[p.pos]=(n[p.pos]||0)+1);t.forEach(p=>{let[x,y]=AT[p.pos]||[45,50];const k=c[p.pos]=(c[p.pos]??-1)+1;if(n[p.pos]>1&&y==50)y=50+(k-(n[p.pos]-1)/2)*(n[p.pos]>2?24:32);p.bx=p.side?100-x:x;p.by=p.side?100-y:y;p.x=p.bx;p.y=p.by})});
+S={opp,all:[...us,...them],t:0,score:[0,0],shots:[0,0],poss:[0,0],own:us.at(-1),ball:{x:50,y:50},next:0,speed:1,on:true,last:0};log('เริ่มการแข่งขัน!')}
+const log=t=>{const l=root.querySelector('[data-log]'),p=document.createElement('p');p.textContent=`${Math.floor(S.t)}' ${t}`;l.prepend(p)};
+const team_=s=>S.all.filter(p=>p.side==s);
+function act(){const o=S.own,s=o.side,dir=s?-1:1,goal=s?0:100,dist=Math.abs(goal-o.x),opp=team_(1-s);S.poss[s]++;
+const def=pick([...opp].sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y)).slice(0,2));
+if(o.pos!='GK'&&dist<30&&R()<.34){S.shots[s]++;const gk=opp.find(p=>p.pos=='GK')||opp[0],q=R();
+if(q<.3){S.own=gk;log(`${o.name} ยิง หลุดกรอบ`)}else if(q<.3+.7*Math.min(.8,Math.max(.4,.66+(gk.r-o.r)*.1))){S.own=gk;log(`🧤 ${gk.name} เซฟลูกยิงของ ${o.name}!`)}
+else{S.score[s]++;log(`⚽ ประตู!!! ${o.name} ทำประตูให้ ${s?S.opp:T[team]} (${S.score.join('-')})`);S.ball={x:goal,y:45+R()*10};S.own=pick(team_(1-s).filter(p=>p.pos!='GK'))||gk;S.all.forEach(p=>{p.x=p.bx;p.y=p.by});S.next+=1500}return}
+if(R()<.19+(def.r-o.r)*.07){S.own=def;if(R()<.35)log(`${def.name} ตัดบอลจาก ${o.name}`);return}
+const mates=team_(s).filter(p=>p!=o).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y)).slice(0,6),fw=mates.filter(p=>(p.x-o.x)*dir>0);
+S.own=R()<.7&&fw.length?pick(fw):pick(mates)||o;if(R()<.07)log(`${o.name} จ่ายให้ ${S.own.name}`)}
+function frame(now){const c=root.querySelector('canvas');if(!c.isConnected){S&&(S.on=false);root.querySelector('[data-f=pause]').textContent='เล่นต่อ';raf=0;return}
+const dt=Math.min(50,now-(S.last||now));S.last=now;
+if(S.on&&S.t<90){const d=dt*S.speed;S.t=Math.min(90,S.t+d/1000);S.next-=d;if(S.next<=0){S.next+=520;act()}
+const b=S.ball,k=Math.min(1,d/170);b.x+=(S.own.x-b.x)*k;b.y+=(S.own.y-b.y)*k;
+S.all.forEach(p=>{const gk=p.pos=='GK',push=(b.x-50)*(gk?.08:.5),near=!gk&&Math.hypot(p.x-b.x,p.y-b.y)<18&&p.side!=S.own.side;
+const tx=near?b.x:p.bx+push+(R()-.5)*7,ty=near?b.y:p.by+(b.y-50)*(gk?.15:.22)+(R()-.5)*7,v=Math.min(1,d/(near?650:900));p.x+=(Math.max(2,Math.min(98,tx))-p.x)*v;p.y+=(Math.max(3,Math.min(97,ty))-p.y)*v});
+if(S.t>=90){log(`จบการแข่งขัน ${T[team]} ${S.score[0]} - ${S.score[1]} ${S.opp}`);S.on=false}}
+const x=c.getContext('2d'),X=v=>15+v*6.7,Y=v=>15+v*4.2;for(let i=0;i<10;i++){x.fillStyle=i%2?'#14693a':'#187542';x.fillRect(i*70,0,70,450)}
+x.strokeStyle='#fffa';x.lineWidth=2;[[0,0,100,100],[0,21,16,58],[84,21,16,58],[0,37,6,26],[94,37,6,26]].forEach(([a,b,w,h])=>x.strokeRect(X(a),Y(b),w*6.7,h*4.2));x.beginPath();x.moveTo(350,15);x.lineTo(350,435);x.stroke();x.beginPath();x.arc(350,225,55,0,7);x.stroke();
+x.textAlign='center';x.font='700 12px "Chakra Petch",sans-serif';S.all.forEach(p=>{x.fillStyle=p.pos=='GK'?'#43C7D9':p.side?'#f87171':team=='a'?'#FF8A1F':'#CFFF00';x.beginPath();x.arc(X(p.x),Y(p.y),11,0,7);x.fill();x.fillStyle='#0B1224';x.fillText(p.num,X(p.x),Y(p.y)+4);if(!p.side){x.fillStyle='#fff';x.fillText(p.name,X(p.x),Y(p.y)+25)}});
+x.fillStyle='#fff';x.strokeStyle='#000';x.beginPath();x.arc(X(S.ball.x)+9,Y(S.ball.y)+6,6,0,7);x.fill();x.stroke();
+const tot=S.poss[0]+S.poss[1]||1;root.querySelector('[data-score]').textContent=`${T[team]}  ${S.score[0]} - ${S.score[1]}  ${S.opp}`;
+root.querySelector('[data-info]').textContent=`นาที ${Math.floor(S.t)} · ครองบอล ${Math.round(S.poss[0]*100/tot)}% · ยิง ${S.shots[0]} - ${S.shots[1]}`;raf=requestAnimationFrame(frame)}
+const run=()=>{if(!raf&&S){S.last=0;raf=requestAnimationFrame(frame)}};
+function build(){root=document.createElement('div');root.className='p';root.style.cssText='text-align:center;margin:12px 0';
+root.innerHTML=`<h3>จำลองการแข่ง</h3><p><small>ผลจำลองเพื่อความสนุก ไม่ถูกบันทึกในสถิติจริง</small></p><p><input data-opp list="simopps" placeholder="ชื่อคู่แข่ง" aria-label="ชื่อคู่แข่ง"><datalist id="simopps"></datalist> <label style="display:inline-block">ความเก่งคู่แข่ง <select data-str><option value="5.8">อ่อน</option><option value="6.6" selected>สูสี</option><option value="7.4">แข็ง</option></select></label> <button class="on" data-f="start">▶ เริ่มแข่ง</button></p>
+<h2 data-score style="margin:6px;color:var(--l)"></h2><div data-info></div><canvas width="700" height="450" style="width:100%;border-radius:12px" role="img" aria-label="สนามจำลองการแข่ง"></canvas><p><button data-f="pause">หยุดชั่วคราว</button> <button data-f="1">×1</button> <button data-f="2">×2</button> <button data-f="4">×4</button></p><div data-log style="max-height:220px;overflow:auto;text-align:left"></div>`;
+root.onclick=e=>{const a=e.target.dataset.f;if(!a)return;if(a=='start'){if(lineup().length<7)return say('ต้องมีผู้เล่นของทีมนี้อย่างน้อย 7 คน');root.querySelector('[data-log]').textContent='';setup(root.querySelector('[data-opp]').value.trim()||'คู่แข่ง',+root.querySelector('[data-str]').value)}
+else if(!S)return;else if(a=='pause')S.on=!S.on;else{S.speed=+a;S.on=true}root.querySelector('[data-f=pause]').textContent=S.on?'หยุดชั่วคราว':'เล่นต่อ';run()}}
+let rootTeam;const draw=()=>{if(tab!=me)return;if(!root||rootTeam!=team){cancelAnimationFrame(raf);raf=0;S=null;rootTeam=team;build()}
+root.querySelector('datalist').innerHTML=[...new Set(mine().map(m=>m.opp))].map(o=>`<option value="${esc(o)}">`).join('');$('filter').innerHTML='';$('form').innerHTML='';$('view').replaceChildren(root);run()};
+const r0=render;render=()=>{r0();draw()};
+})();
+</script>
 <style id="groups">
 #tabs [data-g]{font-weight:700;border:1px solid #43C7D966;background:#192B50}
 #tabs [data-g].sel{border-color:var(--l);color:var(--l)}
@@ -451,7 +496,7 @@ if(db)db.collection('cards').onSnapshot(s=>{data=Object.fromEntries(s.docs.map(d
 </style>
 <script>
 (()=>{
-const G=[['📊 ภาพรวมทีม',[0,1,2,12,13]],['📅 การแข่งขัน',[3,11,4]],['📋 แทคติก',[6,5,7,8,9]],['⚽ เกม',[10]]];
+const G=[['📊 ภาพรวมทีม',[0,1,2,12,13]],['📅 การแข่งขัน',[3,11,4]],['📋 แทคติก',[6,5,7,8,9]],['⚽ เกม',[10,14]]];
 const r0=render;render=()=>{r0();const nav=$('tabs'),cur=G.findIndex(x=>x[1].includes(tab));
 nav.querySelectorAll('[data-tab]').forEach(b=>{const g=G.findIndex(x=>x[1].includes(+b.dataset.tab));b.style.order=g*20+1+G[g][1].indexOf(+b.dataset.tab);b.hidden=g!=cur});
 G.forEach(([name],g)=>nav.insertAdjacentHTML('beforeend',`<button data-g="${g}" class="${g==cur?'sel':''}" style="order:${g*20}" aria-expanded="${g==cur}">${name}</button>`));
@@ -487,7 +532,7 @@ render();
 </style>
 <script id="heading">
 (()=>{
-const H={0:['ภาพรวมทีม','สรุปผลงาน ดาวซัลโว และผลแข่งล่าสุด'],1:['ผู้เล่น','รายชื่อและสถิติของนักเตะในทีม'],2:['ผู้รักษาประตู','การเซฟ คลีนชีต และเรตติ้ง'],3:['แมตช์','บันทึกและดูประวัติการแข่งขัน'],4:['คู่แข่ง','สถิติการเจอกันของแต่ละคู่แข่ง'],5:['ปรัชญาทีม','อัตลักษณ์และแนวทางการเล่น'],6:['กระดานแทคติก','วางแผนการเล่นบนสนาม'],7:['แผนก่อนแข่ง','เตรียมทีมก่อนลงสนาม'],8:['สเกาต์คู่แข่ง','รายงานและข้อสังเกตคู่แข่ง'],9:['วิเคราะห์แทคติก','ผลงานตามแผนที่ใช้จริง'],10:['เกมจุดโทษ','ตั้งชื่อแล้วยิง 5 ลูก'],11:['รายละเอียดแมตช์','สถิติรายคน MVP และรายงาน'],12:['เปรียบเทียบผู้เล่น','เทียบสถิติ 2 คน'],13:['การ์ดสถิติ','โปสเตอร์ประจำตัวนักเตะ']};
+const H={0:['ภาพรวมทีม','สรุปผลงาน ดาวซัลโว และผลแข่งล่าสุด'],1:['ผู้เล่น','รายชื่อและสถิติของนักเตะในทีม'],2:['ผู้รักษาประตู','การเซฟ คลีนชีต และเรตติ้ง'],3:['แมตช์','บันทึกและดูประวัติการแข่งขัน'],4:['คู่แข่ง','สถิติการเจอกันของแต่ละคู่แข่ง'],5:['ปรัชญาทีม','อัตลักษณ์และแนวทางการเล่น'],6:['กระดานแทคติก','วางแผนการเล่นบนสนาม'],7:['แผนก่อนแข่ง','เตรียมทีมก่อนลงสนาม'],8:['สเกาต์คู่แข่ง','รายงานและข้อสังเกตคู่แข่ง'],9:['วิเคราะห์แทคติก','ผลงานตามแผนที่ใช้จริง'],10:['เกมจุดโทษ','ตั้งชื่อแล้วยิง 5 ลูก'],11:['รายละเอียดแมตช์','สถิติรายคน MVP และรายงาน'],12:['เปรียบเทียบผู้เล่น','เทียบสถิติ 2 คน'],13:['การ์ดสถิติ','โปสเตอร์ประจำตัวนักเตะ'],14:['จำลองการแข่ง','ชมเกมแบบ 2D']};
 const r0=render;render=()=>{r0();const[t,d]=H[tab]||[TABS[tab],''],h=document.querySelector('.hero h1'),p=document.querySelector('.hero p');
 h.textContent=t;p.textContent=(tab==10?'':T[team]+' · ')+d};
 render();
@@ -954,4 +999,94 @@ document.addEventListener('input',e=>{if(e.target.matches('[data-yt]'))e.target.
 })();
 </script>
 <style id="pitchlines">.dlu,.lu .pt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none' fill='none' stroke='white' stroke-opacity='.65' stroke-width='2'%3E%3Cpath d='M10 10H290V390H10zM10 200H290M70 10V75H230V10M70 390V325H230V390M115 10V35H185V10M115 390V365H185V390M120 75Q150 100 180 75M120 325Q150 300 180 325M10 18A8 8 0 0 0 18 10M282 10A8 8 0 0 0 290 18M10 382A8 8 0 0 1 18 390M282 390A8 8 0 0 1 290 382'/%3E%3Ccircle cx='150' cy='200' r='42'/%3E%3Ccircle cx='150' cy='200' r='2' fill='white'/%3E%3C/svg%3E") center/100% 100% no-repeat,repeating-linear-gradient(#156b3a 0 10%,#12602f 10% 20%)!important}.lu .pt::before{display:none}</style>
+<style id="tb-css">
+.tb{background:var(--s);border-radius:14px;padding:12px;margin:12px 0;text-align:center;overflow:auto}.tb:fullscreen{background:var(--bg);margin:0;border-radius:0}
+.tb svg{width:100%;max-height:80vh;touch-action:none;user-select:none;border-radius:12px;background:#0B1224}.tb .cheer{animation:cheer .7s ease-in-out infinite alternate}.tb .c2{animation-delay:-.45s}@keyframes cheer{to{transform:translateY(-1.1px)}}@media(prefers-reduced-motion:reduce){.tb .cheer{animation:none}}.tb [data-k]{cursor:grab}.tb .dot{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid #0006}.tb .dot.on{outline:3px solid var(--l)}
+.tb .row2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.tb .bn{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;border:2px dashed var(--c);border-radius:12px;padding:8px;min-height:60px}
+.tb .bn button{touch-action:none;cursor:grab;display:grid;justify-items:center;min-width:64px;font-size:13px}.tb .bn i{width:40px;height:40px;border-radius:50%;border:2px solid var(--l);background:#0B1224 center/cover}
+</style>
+<script id="tb-js">
+(()=>{
+let boards=[],ph={},root,rt,S,i=0,drag=null,ghost=null,raf=0,moved=false;
+let tool='move',ink='#ffffff',dash=false,shape=null;
+const MK=['#8b1e1e','#ffee00','#8b2be2','#00e000','#1e4fa8','#e62222','#f0663a','#17b4ea','#ffffff','#2b2b2b'];
+const PITCH='<rect width="100" height="140" fill="#5e9e45"/>'+[0,1,2,3,4,5].map(n=>`<rect y="${3+n*22.33}" width="100" height="11.17" fill="#fff" opacity=".09"/>`).join('')+'<g fill="none" stroke="#fff" stroke-width=".45"><path d="M3 3H97V137H3zM3 70H97M19 3V25H81V3M19 137V115H81V137M35 3V11H65V3M35 137V129H65V137M39 25Q50 34 61 25M39 115Q50 106 61 115M43 3V.5H57V3M43 137V139.5H57V137"/><circle cx="50" cy="70" r="13"/></g><g fill="#fff"><circle cx="50" cy="70" r=".8"/><circle cx="50" cy="18" r=".8"/><circle cx="50" cy="122" r=".8"/></g>';
+function shapeSvg(s,n){const p=s.p,a=p[0],b=p.at(-1),st=`data-s="${n}" stroke="${esc(s.c)}" stroke-width=".9" fill="none" stroke-linecap="round" stroke-linejoin="round" ${s.d?'stroke-dasharray="2.5 2"':''}`,path=p.map((q,i)=>(i?'L':'M')+(+q[0])+' '+(+q[1])).join('');
+if(s.t=='pen')return`<path d="${path}" ${st}/>`;
+if(s.t=='zone')return`<path d="${path}Z" ${st.replace('fill="none"',`fill="${esc(s.c)}" fill-opacity=".3"`)}/>`;
+if(s.t=='rect')return`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" ${st}/>`;
+if(s.t=='oval')return`<ellipse cx="${(a[0]+b[0])/2}" cy="${(a[1]+b[1])/2}" rx="${Math.abs(b[0]-a[0])/2}" ry="${Math.abs(b[1]-a[1])/2}" ${st}/>`;
+if(s.t=='text')return`<text data-s="${n}" transform="translate(${+a[0]} ${+a[1]}) rotate(-90)" text-anchor="middle" font-size="5" font-weight="700" fill="${esc(s.c)}">${esc(s.s)}</text>`;
+const c=s.t=='curve'?[(a[0]+b[0])/2-(b[1]-a[1])*.25,(a[1]+b[1])/2+(b[0]-a[0])*.25]:a,g=Math.atan2(b[1]-c[1],b[0]-c[0]),h=d=>`${b[0]-4*Math.cos(g+d)} ${b[1]-4*Math.sin(g+d)}`;
+return`<path data-s="${n}" d="M${a}${s.t=='curve'?`Q${c} ${b}`:`L${b}`}${s.t=='line'?'':`M${h(.5)}L${b}L${h(-.5)}`}" ${st.replace(/stroke-dasharray="[^"]*"/,s.d?'stroke-dasharray="2.5 2"':'')}/>`}
+const toolbar=()=>`<div class="row2">${[['move','↖ ย้าย'],['pen','✏️ ปากกา'],['line','╱ เส้น'],['arrow','➜ ลูกศร'],['curve','↪ โค้ง'],['oval','◯ วงรี'],['rect','▭ สี่เหลี่ยม'],['zone','⬟ พื้นที่'],['text','T ข้อความ'],['erase','🧽 ลบ']].map(([k,l])=>`<button data-tb="tool:${k}">${l}</button>`).join('')}</div>
+<div class="row2">${['#ffffff','#ffee00','#e62222','#1e4fa8','#111111'].map(c=>`<button class="dot" data-tb="ink:${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join('')}<button data-tb="dash">┅ เส้นประ</button><button data-tb="undo">↩ ย้อนกลับ</button><button data-tb="wipe">🚫 ล้างเส้น</button><button data-tb="png">⬇ ดาวน์โหลดรูป</button><input data-text placeholder="ข้อความที่จะวาง" aria-label="ข้อความ" maxlength="30"></div>
+<div class="row2">${MK.map((c,n)=>`<button class="dot" data-tb="mk:${n}" style="background:${c};color:${n==1||n==8||n==3?'#000':'#fff'}" aria-label="เพิ่มหมุด">+</button>`).join('')}<button data-tb="cone">🔺 โคน</button></div>`;
+function extra(a,v){const next=pre=>{let n=1;while(S.steps.some(s=>s[pre+n]))n++;return pre+n};
+if(a=='tool')tool=v;else if(a=='ink')ink=v;else if(a=='dash')dash=!dash;else if(a=='undo')S.draws.pop();else if(a=='wipe')S.draws=[];
+else if(a=='mk'){const k=next('m_'+v+'_');all(k,[30+Math.random()*40,55+Math.random()*30])}else if(a=='cone')all(next('c_'),[30+Math.random()*40,55+Math.random()*30]);
+else if(a=='png'){const svg=root.querySelector('svg').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',1720);svg.setAttribute('height',1000);
+const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1720;c.height=1000;c.getContext('2d').drawImage(img,0,0);const l=document.createElement('a');l.href=c.toDataURL('image/png');l.download='tsunami-tactics.png';l.click()};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));return true}
+else return false;draw();return true}
+function startShape(e){const p=point(e);if(!p)return;
+if(tool=='erase'){const s=e.target.closest('[data-s]'),k=e.target.closest('[data-k]');if(s)S.draws.splice(+s.dataset.s,1);else if(k)all(k.dataset.k,null);return draw()}
+if(tool=='text'){const t=root.querySelector('[data-text]').value.trim();if(!t)return say('พิมพ์ข้อความในช่องก่อน แล้วแตะบนสนาม');S.draws.push({t:'text',c:ink,p:[p],s:t});return draw()}
+shape={t:tool,c:ink,d:dash,p:[p]}}
+function moveShape(e){const p=point(e);if(!p)return;if(tool=='pen'||tool=='zone'){if(Math.hypot(p[0]-shape.p.at(-1)[0],p[1]-shape.p.at(-1)[1])>1)shape.p.push(p)}else shape.p[1]=p;
+const g=root.querySelector('[data-pre]');if(g&&shape.p.length>1)g.innerHTML=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${shapeSvg(shape,-1)}</svg>`,'image/svg+xml').documentElement.innerHTML}
+function crowd(){const mine=team=='a'?['#FF8A1F','#ffffff','#C2560C']:['#CFFF00','#ffffff','#1769D2'],away=['#e11d48','#ffffff','#7f1d1d'],skin=['#f0c29e','#cf9468','#8a5a3c'];
+const stand=(x0,cols,name)=>{let fans=['',''];for(let c=0;c<3;c++)for(let r=0;r<20;r++){const x=x0+2.6+c*4.6,y=4+r*4.9+(c%2)*2.4,k=(r*7+c*3)%3;
+fans[(r+c)%2]+=`<rect x="${x-1.7}" y="${y}" width="3.4" height="3.2" rx="1.2" fill="${cols[k]}"/><circle cx="${x}" cy="${y-.6}" r="1.25" fill="${skin[(r+c*2)%3]}"/>${(r+c)%6==0?`<path d="M${x-1.6} ${y+1}l-1.2-3M${x+1.6} ${y+1}l1.2-3" stroke="${cols[k]}" stroke-width=".7"/>`:''}`}
+const mid=x0+7;return`<rect x="${x0}" width="14" height="100" fill="#0B1224"/><path d="M${x0+4.6} 0V100M${x0+9.2} 0V100" stroke="#ffffff18" stroke-width=".4"/><g class="cheer">${fans[0]}</g><g class="cheer c2">${fans[1]}</g><rect x="${mid-3}" y="30" width="6" height="40" rx="1" fill="${cols[0]}" opacity=".95"/><text transform="translate(${mid} 50) rotate(-90)" y="1.4" text-anchor="middle" font-size="4" font-weight="700" fill="#0B1224">${name}</text>`};
+return stand(-16,mine,T[team].replace('TSUNAMI ACADEMY','ACADEMY'))+stand(142,away,'AWAY')}
+const fresh=()=>({name:'',draws:[],steps:[{ball:[50,70]}]});
+const pid=k=>k.slice(2),player=k=>players.find(p=>p.id==pid(k));
+const piece=(k,[x,y])=>{const p=k[0]=='p'&&player(k),img=p&&ph[p.id];
+if(k=='ball')return`<g data-k="ball" transform="translate(${x} ${y}) rotate(-90)"><g transform="scale(.7)"><clipPath id="bclip"><circle r="3.8"/></clipPath><circle r="3.8" fill="#fff"/><g clip-path="url(#bclip)"><path d="M0.00 -1.40L1.33 -0.43L0.82 1.13L-0.82 1.13L-1.33 -0.43ZM0.00 -2.40L-1.28 -3.33L-0.79 -4.84L0.79 -4.84L1.28 -3.33ZM2.28 -0.74L2.77 -2.25L4.36 -2.25L4.85 -0.74L3.57 0.19ZM1.41 1.94L3.00 1.94L3.49 3.45L2.20 4.38L0.92 3.45ZM-1.41 1.94L-0.92 3.45L-2.20 4.38L-3.49 3.45L-3.00 1.94ZM-2.28 -0.74L-3.57 0.19L-4.85 -0.74L-4.36 -2.25L-2.77 -2.25Z" fill="#111"/><path d="M0.00 -1.40L0.00 -2.40M0.86 -2.77L1.53 -2.10L2.37 -1.67M1.53 -2.10L2.23 -3.07M1.33 -0.43L2.28 -0.74M2.90 -0.04L2.47 0.80L2.32 1.74M2.47 0.80L3.61 1.17M0.82 1.13L1.41 1.94M0.94 2.75L0.00 2.60L-0.94 2.75M0.00 2.60L0.00 3.80M-0.82 1.13L-1.41 1.94M-2.32 1.74L-2.47 0.80L-2.90 -0.04M-2.47 0.80L-3.61 1.17M-1.33 -0.43L-2.28 -0.74M-2.37 -1.67L-1.53 -2.10L-0.86 -2.77M-1.53 -2.10L-2.23 -3.07" fill="none" stroke="#111" stroke-width=".3"/></g><circle r="3.8" fill="none" stroke="#111" stroke-width=".45"/></g></g>`;
+if(k[0]=='c')return`<g data-k="${esc(k)}" transform="translate(${x} ${y}) rotate(-90)"><path d="M0-4L3 2.5H-3Z" fill="#ff7a00" stroke="#fff" stroke-width=".4"/><rect x="-4" y="2.5" width="8" height="1.2" fill="#ff7a00"/></g>`;
+if(k[0]=='m'){const[,c,n]=k.split('_');return`<g data-k="${esc(k)}" transform="translate(${x} ${y}) rotate(-90)"><circle r="4" fill="${MK[c]||MK[0]}" stroke="#0006" stroke-width=".8"/><text y="1.7" text-anchor="middle" font-size="4.8" font-weight="700" fill="${c==1||c==3||c==8?'#000':'#fff'}">${esc(n)}</text></g>`}
+return`<g data-k="${esc(k)}" transform="translate(${x} ${y}) rotate(-90)"><circle r="5" fill="${p?'#0B1224':'#e11d48'}" stroke="${p?'var(--l)':'#fff'}" stroke-width=".9"/>${img?`<clipPath id="c${esc(k)}"><circle r="4.6"/></clipPath><image href="${esc(img)}" x="-4.6" y="-4.6" width="9.2" height="9.2" clip-path="url(#c${esc(k)})"/>`:`<text y="1.5" text-anchor="middle" font-size="4" fill="#fff">${esc(p?p.num||[...p.nick][0]:k.slice(1))}</text>`}${p?`<text y="9" text-anchor="middle" font-size="3.6" fill="#fff" stroke="#000" stroke-width=".8" paint-order="stroke">${esc(p.nick)}</text>`:''}</g>`};
+function draw(){const s=S.steps[i],prev=S.steps[i-1],q=n=>root.querySelector(n);
+q('svg').innerHTML=`${crowd()}<g data-w transform="translate(140 0) rotate(90)">${PITCH}${S.draws.map(shapeSvg).join('')}<g data-pre></g>${prev?Object.entries(s).filter(([k,v])=>prev[k]&&(prev[k][0]!=v[0]||prev[k][1]!=v[1])).map(([k,v])=>`<path data-path d="M${prev[k]}L${v}" stroke="${k=='ball'?'#fff':'#43C7D9'}" stroke-width=".8" stroke-dasharray="2 1.5"/>`).join(''):''}${Object.entries(s).sort(a=>a[0]=='ball'?1:-1).map(([k,v])=>piece(k,v)).join('')}</g>`;
+root.querySelectorAll('[data-tb^="tool:"],[data-tb=dash],[data-tb^="ink:"]').forEach(x=>{const[a,v]=x.dataset.tb.split(':');x.classList.toggle('on',a=='tool'?v==tool:a=='dash'?dash:v==ink)});
+q('[data-steps]').innerHTML=S.steps.map((_,n)=>`<button data-tb="step:${n}" class="${n==i?'on':''}">${n+1}</button>`).join('')+'<button data-tb="add">+ เพิ่มจังหวะ</button><button data-tb="del">ลบจังหวะ</button>';
+q('.bn').innerHTML=squadOf().filter(p=>!s['p_'+p.id]).map(p=>`<button data-bench="p_${esc(p.id)}"><i style="background-image:url('${esc(ph[p.id]||CREST)}')"></i>${esc(p.nick)}</button>`).join('')||'<small>ลงสนามครบแล้ว หรือยังไม่มีผู้เล่น</small>'}
+function lists(){root.querySelector('[data-load]').innerHTML='<option value="">- แผนที่บันทึกไว้ -</option>'+boards.filter(b=>b.team==team).sort((a,b)=>b.at-a.at).map(b=>`<option value="${esc(b.id)}">${esc(b.name||b.form)} · ${new Date(b.at).toLocaleDateString('th-TH')}</option>`).join('');root.querySelector('[data-save]').hidden=!admin}
+const stop=()=>{cancelAnimationFrame(raf);raf=0;const b=root?.querySelector('[data-tb=play]');if(b)b.textContent='▶ เล่น'};
+function play(){if(raf){stop();return draw()}if(S.steps.length<2)return say('เพิ่มอย่างน้อย 2 จังหวะ แล้วลากตำแหน่งในจังหวะถัดไป');
+let n=0,start=null;root.querySelector('[data-tb=play]').textContent='⏹ หยุด';i=0;draw();
+const step=t=>{if(!root.isConnected)return stop();start??=t;const ms=+root.querySelector('[data-speed]').value,f=Math.min(1,(t-start)/ms),e=f*f*(3-2*f),a=S.steps[n],b=S.steps[n+1];
+root.querySelectorAll('svg [data-k]').forEach(g=>{const k=g.dataset.k,u=a[k],v=b[k]||u;if(u)g.setAttribute('transform',`translate(${u[0]+(v[0]-u[0])*e} ${u[1]+(v[1]-u[1])*e}) rotate(-90)`)});
+if(f>=1){n++;start=null;i=n;draw();if(n>=S.steps.length-1){if(root.querySelector('[data-loop]').checked){n=0;i=0;draw()}else return stop()}}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function build(){root=document.createElement('div');root.className='tb';root.innerHTML=`<h3>กระดานประชุมทีม ${T[team]}</h3><div class="row2"><select data-load aria-label="แผนที่บันทึกไว้"></select><button data-tb="new">กระดานใหม่</button><button data-tb="opp">คู่แข่ง 11 ตัว</button><button data-tb="full">⛶ เต็มจอ</button></div>${toolbar()}<div class="row2" data-steps></div><svg viewBox="-16 0 172 100" role="img" aria-label="สนามแทคติกแนวนอน"></svg><div class="row2"><button class="on" data-tb="play">▶ เล่น</button><select data-speed aria-label="ความเร็ว"><option value="2000">ช้า</option><option value="1200" selected>ปกติ</option><option value="600">เร็ว</option></select><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-loop> เล่นวน</label></div><p><small>ลากผู้เล่นจากด้านล่างลงสนาม · เลือกจังหวะ 2 แล้วลากไปจุดที่ต้องการให้วิ่ง · ลากกลับลงล่างเพื่อเอาออก</small></p><div class="bn"></div><div class="row2" data-save><input data-name placeholder="ชื่อแผน เช่น เตะมุมซ้าย" aria-label="ชื่อแผน" maxlength="40"><button data-tb="save" class="on">บันทึกแผน</button></div>`}
+const show=()=>{if(tab!=6)return;if(!root||rt!=team){stop();rt=team;S=fresh();i=0;build()}$('view').replaceChildren(root);$('filter').innerHTML='';$('form').innerHTML='';lists();draw()};
+const r0=render;render=()=>{r0();if(tab==6)show();else if(raf)stop()};
+const all=(k,v)=>S.steps.forEach(s=>v?s[k]??=[...v]:delete s[k]);
+document.addEventListener('click',async e=>{if(!root||!root.contains(e.target))return;
+const bench=e.target.closest('[data-bench]');if(bench){if(moved){moved=false;return}stop();const n=Object.keys(S.steps[i]).filter(k=>k[0]=='p').length;all(bench.dataset.bench,[15+(n%5)*17.5,125-Math.floor(n/5)*18]);return draw()}
+const b=e.target.closest('[data-tb]');if(!b)return;const[a,v]=b.dataset.tb.split(':');if(a!='play'&&a!='full')stop();if(extra(a,v))return;
+if(a=='play')return play();if(a=='step')i=+v;if(a=='add'){S.steps.splice(i+1,0,structuredClone(S.steps[i]));i++}
+if(a=='del'&&S.steps.length>1){S.steps.splice(i,1);i=Math.max(0,i-1)}
+if(a=='new'){S=fresh();i=0;root.querySelector('[data-name]').value=''}
+if(a=='opp'){const has=S.steps[0].o1;[[50,10],[18,30],[39,26],[61,26],[82,30],[30,45],[50,40],[70,45],[22,60],[50,58],[78,60]].forEach((p,n)=>all('o'+(n+1),has?null:p))}
+if(a=='full'){document.fullscreenElement?document.exitFullscreen():root.requestFullscreen?.().catch(()=>say('อุปกรณ์นี้เปิดเต็มจอไม่ได้'));return}
+if(a=='save'){const name=root.querySelector('[data-name]').value.trim();if(!name)return say('ตั้งชื่อแผนก่อน');
+const spots=Object.entries(S.steps[0]).filter(([k])=>k[0]=='p').map(([k,[x,y]])=>({x,y,p:pid(k),role:''}));
+try{await db.doc('tactics/'+crypto.randomUUID()).set({kind:'board',team,name,form:'กระดานประชุม',draws:S.draws,at:Date.now(),by:firebase.auth().currentUser.email,steps:S.steps,spots});say('บันทึกแผนแล้ว')}catch{say('บันทึกไม่สำเร็จ ตรวจสิทธิ์แอดมินและ Rules')}}
+draw()});
+document.addEventListener('change',e=>{if(!e.target.matches('[data-load]'))return;const b=boards.find(x=>x.id==e.target.value);if(!b)return;stop();
+S={name:b.name,draws:structuredClone(b.draws||[]),steps:b.steps?structuredClone(b.steps):[{ball:[50,70],...Object.fromEntries((b.spots||[]).filter(s=>s.p).map(s=>['p_'+s.p,[s.x,s.y]]))}]};i=0;root.querySelector('[data-name]').value=b.name||'';draw()});
+const point=e=>{const svg=root.querySelector('[data-w]'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return p.x<0||p.x>100||p.y<0||p.y>140?null:[Math.round(Math.max(3,Math.min(97,p.x))*10)/10,Math.round(Math.max(3,Math.min(137,p.y))*10)/10]};
+document.addEventListener('pointerdown',e=>{if(!root?.contains(e.target))return;moved=false;if(tool!='move'&&e.target.closest('.tb svg')){stop();startShape(e);return}const t=e.target.closest('svg [data-k],[data-bench]');if(!t)return;stop();drag={k:t.dataset.k||t.dataset.bench,bench:!!t.dataset.bench,x:e.clientX,y:e.clientY}});
+document.addEventListener('pointermove',e=>{if(shape)return moveShape(e);if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.on=true;if(!drag.on)return;
+if(drag.bench){if(!ghost){ghost=document.createElement('div');ghost.className='ghost';ghost.style.backgroundImage=`url('${ph[pid(drag.k)]||CREST}')`;root.append(ghost)}ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}
+else{const p=point(e);if(p)root.querySelector(`svg [data-k="${drag.k}"]`)?.setAttribute('transform',`translate(${p}) rotate(-90)`)}});
+const end=e=>{if(shape){const s0=shape;shape=null;if(s0.p.length>1&&e.type=='pointerup')S.draws.push(s0);return draw()}if(!drag)return;const d=drag;drag=null;ghost?.remove();ghost=null;if(!d.on||e.type!='pointerup')return draw();moved=true;setTimeout(()=>moved=false,50);
+const p=point(e),low=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tb .bn');
+if(low){if(d.k!='ball')all(d.k,null)}else if(p){if(d.bench)all(d.k,p);S.steps[i][d.k]=p}draw()};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+if(db){db.collection('tactics').onSnapshot(s=>{boards=s.docs.map(d=>({...d.data(),id:d.id})).filter(b=>b.kind=='board');if(tab==6&&root)lists()},()=>{});db.collection('photos').onSnapshot(s=>{ph=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img]));if(tab==6&&root)draw()},()=>{})}
+render();
+})();
+</script>
 </body></html>
