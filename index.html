@@ -182,7 +182,7 @@ return`<article class="scc"><header>${img?`<img src="${esc(img)}" alt="">`:'<spa
 <details><summary>ดูรายงานเต็ม</summary>${sp?`<svg viewBox="0 0 100 140" role="img" aria-label="แผน ${f}"><path d="M3 3H97V137H3zM3 70H97M25 3V23H75V3M25 137V117H75V137" fill="none" stroke="#fff8" stroke-width=".6"/><circle cx="50" cy="70" r="12" fill="none" stroke="#fff8" stroke-width=".6"/>${sp.map(m=>`<circle cx="${m.x}" cy="${m.y}" r="4.5" fill="#f87171" stroke="#fff" stroke-width=".8"/>`).join('')}</svg>`:''}
 ${block('','⚔️ เกมรุก',r.attack)}${block('','🛡️ เกมรับ',r.defend)}${block('','🔥 การเพรส',r.press)}${block('','👁️ สิ่งที่สังเกตเห็นจริง',r.observed)}${block('','💬 ความเห็นของแอดมิน',r.opinion)}
 ${old.length?`<details><summary>ประวัติการแก้ไข (${old.length})</summary>${old.map(o=>`<div class="p"><b>${date(o)}</b>${show(o,SCOUT)}</div>`).join('')}</details>`:''}</details>
-<footer><small>อัปเดต ${date(r)}</small><button data-tc="load:${r.id}">✏️ แก้ไข</button></footer></article>`}).join('');
+<footer><small>อัปเดต ${date(r)}</small><button class="on" data-sx="${esc(r.opp)}">📂 แผนรับมือ + จังหวะ</button><button data-tc="load:${r.id}">✏️ แก้ไข</button></footer></article>`}).join('');
 return form+(cards?`<div class="scg">${cards}</div>`:'<div class="p">ยังไม่มีรายงาน กด “เพิ่ม / แก้ไขรายงานคู่แข่ง” เพื่อเริ่มสเกาต์ทีมแรก</div>')}
 const rv=list(pub,'review'),g={};done().forEach(m=>{const f=rv.find(r=>r.match==m.id)?.actual||'ยังไม่ระบุ';(g[f]??=[]).push(m)});
 return box('ผลงานตามแผนที่ใช้จริง',table(['แผน','แข่ง','ชนะ','เสมอ','แพ้','ได้','เสีย','% ชนะ','ได้เฉลี่ย'],Object.entries(g).map(([f,a])=>{const v=summary(a).map(x=>x[1]);return[esc(f),...v.slice(0,4),v[5],v[6],v[4],(v[5]/a.length).toFixed(2)]})))+(admin?box('วิเคราะห์หลังแข่ง',S('match','แมตช์',done().map(m=>[m.id,m.date+' vs '+m.opp]))+S('plan','แผนที่วางไว้',list(priv,'plan').map(p=>[p.id,p.date+' vs '+p.opp]))+I('actual','แผนที่ใช้จริง เช่น 4-3-3')+REVIEW.map(x=>F(...x)).join('')+save('review')):'')+box('บทวิเคราะห์ (เทียบแผนที่วางกับที่ใช้จริง)',history(rv,r=>{const m=matches.find(x=>x.id==r.match);return esc(m?m.date+' vs '+m.opp:'-')},[['planned','วางแผนไว้'],['actual','ใช้จริง'],...REVIEW],false))}
@@ -1109,4 +1109,34 @@ render();
 .scc .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}.scc .sb{background:#0004;border-radius:12px;padding:10px;margin:8px 12px;border-left:4px solid var(--c)}.scc .two .sb{margin:0}.scc .sb p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.scc .sb i{color:var(--m)}.scc .good{border-color:#4ade80}.scc .bad{border-color:#f87171}.scc .key{border-color:#facc15}
 .scc>details>summary{cursor:pointer;padding:8px 14px;color:var(--c);font-weight:700}.scc svg{width:100%;max-width:220px;display:block;margin:8px auto;background:#14603a;border-radius:10px}.scc footer{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;color:var(--m)}
 </style>
+<style id="sx-css">
+#sx{width:min(760px,96vw);max-height:92vh;background:var(--bg);color:var(--t);border:2px solid var(--l);border-radius:18px;padding:14px}#sx::backdrop{background:#000c}
+#sx textarea,#sx input[type=url],#sx input[type=text]{width:100%}#sx label{display:block;margin:8px 0}#sx .mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+#sx article{background:var(--s);border-radius:14px;overflow:hidden;border-top:4px solid var(--l);padding-bottom:8px}#sx article img{width:100%;aspect-ratio:16/9;object-fit:cover;cursor:zoom-in}#sx article>*:not(img){margin:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<dialog id="sx" aria-label="แผนรับมือและจังหวะของคู่แข่ง"></dialog>
+<script id="sx-js">
+(()=>{
+const d=$('sx'),cache={};let key='',opp='',img='';
+const TYPES=['เกมรุก','สวนกลับ','เตะมุม','ฟรีคิก','เกมรับ','การเพรส','อื่นๆ'];
+const FIELDS=[['counter','🧠 วิธีรับมือ: แผนและคำสั่งของเรา'],['setp','🚩 ลูกตั้งเตะและคนยิงจุดโทษของเขา'],['danger','⚠️ ผู้เล่นอันตราย (คนละบรรทัด: ชื่อ · ตำแหน่ง · จุดเด่น · ใครประกบ)'],['video','🎬 ลิงก์ YouTube (บรรทัดละ 1 ลิงก์)']];
+const ref=p=>firebase.database().ref('scoutx/'+key+(p?'/'+p:''));
+const videos=()=>String(cache[key]?.info?.video||'').split(/\s+/).map(u=>window.ytId?.(u)).filter(Boolean).map(v=>`<iframe src="https://www.youtube.com/embed/${v}" title="คลิปคู่แข่ง" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin:6px 0"></iframe>`).join('');
+const moves=()=>Object.entries(cache[key]?.moves||{}).sort((a,b)=>a[1].at-b[1].at).map(([id,m])=>`<article>${m.img?`<img data-zoom src="${esc(m.img)}" alt="${esc(m.title)}">`:''}<h3 style="border:0;padding:0">${esc(m.type)} · ${esc(m.title)}</h3><p>${esc(m.text)}</p>${m.fix?`<p class="W">✅ เรารับมือ: ${esc(m.fix)}</p>`:''}<button data-sxdel="${esc(id)}">ลบ</button></article>`).join('')||'<p>ยังไม่มีจังหวะที่บันทึก</p>';
+const update=()=>{if(!d.open)return;d.querySelector('[data-videos]').innerHTML=videos();d.querySelector('.mv').innerHTML=moves();const i=cache[key]?.info||{};d.querySelectorAll('[data-f]').forEach(x=>{if(x.value==x.defaultValue)x.value=x.defaultValue=i[x.dataset.f]||''})};
+function open(name){opp=name;img='';key=team+'_'+name.trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_');
+d.innerHTML=`<p style="text-align:right;margin:0"><button data-sxclose>✕ ปิด</button></p><h2 style="margin:0;text-align:center">${esc(name)}</h2><p style="text-align:center">แฟ้มสเกาต์ของ ${T[team]}</p>
+${FIELDS.map(([k,l])=>`<label>${l}<textarea data-f="${k}"></textarea></label>`).join('')}<button class="on" data-sxsave>บันทึกข้อมูล</button><div data-videos></div>
+<h3>🎞️ จังหวะการเล่นของเขา</h3><div class="mv"></div><h3>➕ เพิ่มจังหวะ</h3><label>ประเภท<select data-m="type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label>ชื่อจังหวะ<input type="text" data-m="title" maxlength="80" placeholder="เช่น ต่อบอลออกปีกขวาแล้วครอส"></label><label>รูปของจังหวะ<input type="file" accept="image/*" data-sximg></label><label>เขาเล่นอย่างไร<textarea data-m="text"></textarea></label><label>เราจะรับมืออย่างไร<textarea data-m="fix"></textarea></label><button class="on" data-sxadd>เพิ่มจังหวะนี้</button><p role="status" data-sxmsg></p>`;
+d.showModal();d.scrollTop=0;if(!cache[key]){const k=key;cache[k]={};ref().on('value',v=>{cache[k]=v.val()||{};if(k==key)update()},()=>msg('โหลดไม่ได้ ตรวจ Rules ชุดใหม่'))}update()}
+const msg=t=>{const m=d.querySelector('[data-sxmsg]');if(m)m.textContent=t;say(t)};
+d.addEventListener('change',async e=>{if(!e.target.matches('[data-sximg]')||!e.target.files[0])return;try{const i=await createImageBitmap(e.target.files[0]),r=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75);msg('เลือกรูปแล้ว กด “เพิ่มจังหวะนี้”')}catch{msg('เปิดรูปนี้ไม่ได้')}});
+document.addEventListener('click',async e=>{const o=e.target.closest('[data-sx]');if(o)return open(o.dataset.sx);if(!d.contains(e.target))return;const b=e.target.closest('button');if(!b)return;
+try{if(b.dataset.sxclose!=null)return d.close();
+if(b.dataset.sxsave!=null){const info={};d.querySelectorAll('[data-f]').forEach(x=>{info[x.dataset.f]=x.value;x.defaultValue=x.value});await ref('info').set(info);cache[key].info=info;update();msg('บันทึกข้อมูลแล้ว')}
+if(b.dataset.sxadd!=null){const m={at:Date.now(),img};d.querySelectorAll('[data-m]').forEach(x=>m[x.dataset.m]=x.value.trim());if(!m.title)return msg('ตั้งชื่อจังหวะก่อน');const id=crypto.randomUUID();await ref('moves/'+id).set(m);(cache[key].moves??={})[id]=m;img='';d.querySelectorAll('[data-m]:not(select),[data-sximg]').forEach(x=>x.value='');update();msg('เพิ่มจังหวะแล้ว')}
+if(b.dataset.sxdel){if(b.textContent!='ยืนยันลบ'){b.textContent='ยืนยันลบ';return}await ref('moves/'+b.dataset.sxdel).remove();delete cache[key].moves?.[b.dataset.sxdel];update()}}
+catch{msg('บันทึกไม่สำเร็จ ตรวจสิทธิ์แอดมินและ Rules ชุดใหม่')}});
+})();
+</script>
 </body></html>
