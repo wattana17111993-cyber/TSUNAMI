@@ -379,7 +379,9 @@ sel.innerHTML=L.map(([v,t],i)=>`<option value="${i}">${t}</option>`).join('');
 const au=g('au');let q=[],at=0,fails=0;
 const shuffle=()=>{q=L.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}at=0};
 const cdn=()=>`https://cdn1.suno.ai/${L[sel.value][0]}.mp3`;
-const load=()=>{au.src=L[sel.value][1]=='We Are Tsunami'?'anthem.mp3':cdn()};
+let anthem=false;
+const load=()=>{au.src=anthem&&L[sel.value][1]=='We Are Tsunami'?'anthem.mp3':cdn()};
+if(location.protocol.startsWith('http'))fetch('anthem.mp3',{method:'HEAD'}).then(r=>{if(r.ok&&!/html/.test(r.headers.get('content-type')||'')){anthem=true;if(au.paused)load()}}).catch(()=>{});
 const play=()=>au.play().catch(()=>{});
 const step=n=>{at+=n;if(at>=q.length)shuffle();if(at<0)at=q.length-1;sel.value=q[at];load();play()};
 shuffle();{const i=L.findIndex(x=>x[1]=='We Are Tsunami');q=[i,...q.filter(x=>x!=i)]}sel.value=q[0];load();
@@ -389,7 +391,7 @@ au.onerror=()=>{if(au.src.endsWith('anthem.mp3')){const go=!au.paused;au.src=cdn
 g('mt').onclick=()=>{g('mp').hidden=!g('mp').hidden};
 const enter=()=>{const o=document.createElement('div');o.dataset.enter=1;o.style.cssText='position:fixed;inset:0;z-index:100;background:#0B1224f5;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px';
 const img=document.querySelector('.logo').cloneNode(),b=document.createElement('button');b.className='on';b.textContent='▶ เข้าสู่ TSUNAMI DATA HUB';b.style.cssText='padding:16px 28px;font-weight:700';
-b.onclick=()=>{o.remove();au.play().catch(()=>{g('mp').hidden=false})};o.append(img,b);document.body.append(o);b.focus()};
+b.onclick=()=>{o.remove();au.play().catch(e=>{g('mp').hidden=false;g('st').textContent='เบราว์เซอร์ยังไม่ให้เล่น ('+e.name+') กด ▶ ในเครื่องเล่นด้านล่าง'})};o.append(img,b);document.body.append(o);b.focus()};
 enter();
 })();
 </script>
